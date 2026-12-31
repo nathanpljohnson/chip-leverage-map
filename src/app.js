@@ -15,18 +15,28 @@
   const CAT_GROUP = { "ai-chips": "chips", "datacenter-hardware": "chips", "chipmaking-tools": "making", fabrication: "making", materials: "making", memory: "memory", minerals: "minerals", software: "software", "compute-access": "software" };
   const CATG_LABEL = { chips: "Chips & data center gear", making: "Chipmaking & tools", memory: "Memory", minerals: "Minerals", software: "Software & cloud" };
   const ICON = {
-    chips: "M3.5 3.5h5v5h-5z M1.5 5h2 M1.5 7h2 M8.5 5h2 M8.5 7h2 M5 1.5v2 M7 1.5v2 M5 8.5v2 M7 8.5v2",
-    making: "M2 10h8 M3 10V6h6v4 M5 6V3.5h2V6 M4.2 2h3.6",
-    memory: "M2 3h8v2.4H2z M2 6.6h8V9H2z",
-    minerals: "M6 1.8L9.8 5L6 10.2L2.2 5Z M2.2 5h7.6 M6 1.8L4.6 5L6 10.2L7.4 5Z",
-    software: "M4.3 3.2L1.8 6l2.5 2.8 M7.7 3.2L10.2 6L7.7 8.8"
+    chips: "M3.7 3.7h4.6v4.6H3.7z M4.9 1.6v2 M7.1 1.6v2 M4.9 8.4v2 M7.1 8.4v2 M1.6 4.9h2 M1.6 7.1h2 M8.4 4.9h2 M8.4 7.1h2",
+    making: "M6 3.7a2.3 2.3 0 1 0 .01 0z M6 1.5v2 M6 8.5v2 M1.5 6h2 M8.5 6h2 M2.8 2.8l1.4 1.4 M7.8 7.8l1.4 1.4 M9.2 2.8L7.8 4.2 M4.2 7.8L2.8 9.2",
+    memory: "M1.8 2.6h8.4v2.6H1.8z M1.8 6.8h8.4v2.6H1.8z",
+    minerals: "M3.7 2.2h4.6l2.1 2.7L6 10.2L1.6 4.9z M1.6 4.9h8.8",
+    software: "M4 3.3L1.4 6L4 8.7 M8 3.3L10.6 6L8 8.7"
   };
+  const PLANT = "M-3.6 3.2V-.7L-1.2 .9V-.7L1.2 .9V-3.4H3.6V3.2Z";
   const LABELS = [
     ["United States", -100, 41, 1], ["China", 99, 37.5, 1], ["Russia", 95, 61, 1], ["Netherlands", 5.5, 54.2, 1], ["Germany", 10.5, 49.5, 2],
     ["DR Congo", 23, -3, 1], ["Taiwan", 127, 21.8, 1], ["Japan", 146.5, 33.6, 1], ["S. Korea", 129.4, 36.4, 2],
     ["Malaysia", 102, 4.2, 2], ["Singapore", 104.4, 0.6, 2], ["Thailand", 101, 15.5, 2], ["Indonesia", 116, -1.5, 1],
     ["Hong Kong", 115.6, 21.6, 2], ["Myanmar", 96, 21, 2]
   ];
+  const LABEL_NUM = { "S. Korea": "410" };
+  const SEAS = [["Indian Ocean", 78, -19], ["North Pacific Ocean", 186, 46], ["South Pacific Ocean", 215, -27], ["AFRICA", 29, 13, "land"], ["AUSTRALIA", 134, -25, "land"]];
+  // rough land cover, after Apple Maps' desert, forest and ice tones
+  const TERRAIN = {
+    desert: "004 012 148 156 232 262 275 364 368 376 398 400 414 434 466 478 496 504 512 516 562 586 634 682 706 729 732 760 784 788 795 818 860 887",
+    forest: "076 104 116 120 124 158 170 178 180 218 226 246 266 328 344 360 392 410 418 458 554 578 598 604 608 702 704 740 752 764 840 862",
+    ice: "304 352 744"
+  };
+  const terrainOf = id => Object.keys(TERRAIN).find(k => TERRAIN[k].includes(id));
   const HUB = { China: { lat: 31, lon: 113 }, "United States": { lat: 38.5, lon: -114 } };
   const ROUTE_NAME = {
     "blue|United States|China": "US chips, tools and software",
@@ -119,7 +129,6 @@
   const widthOf = l => l.isGroup ? 1.5 + (l.kind === "leak" ? 0.7 : 1.1) * Math.sqrt(live(l).length - 1) : l.kind === "leak" ? 2.3 : 1.75;
 
   const world = topojson.feature(WORLD, WORLD.objects.countries).features.filter(f => f.id !== "010");
-  const graticule = d3.geoGraticule10();
   const land = topojson.merge(WORLD, WORLD.objects.countries.geometries.filter(g => g.id !== "010"));
   land.coordinates = land.coordinates.filter(c => d3.geoArea({ type: "Polygon", coordinates: c }) < 6 && d3.geoArea({ type: "Polygon", coordinates: c }) > 0.0004);
   const fitPts = { type: "MultiPoint", coordinates: [
@@ -137,13 +146,13 @@
   const smooth = d3.line().curve(d3.curveCatmullRom.alpha(0.5));
 
   const gCountries = svg.select(".countries"), gLabels = svg.select(".labels");
-  const gCores = svg.select(".cores"), gArrows = svg.select(".arrows");
+  const gCasings = svg.select(".casings"), gCores = svg.select(".cores"), gTrunks = svg.select(".trunks"), gArrows = svg.select(".arrows");
   const gLights = svg.select(".endpoints"), gVias = svg.select(".vias"), gProj = svg.select(".projects");
   const gLineLabels = svg.select(".line-labels"), gHits = svg.select(".hits");
 
   const hasDetails = d => Boolean(groupById[d.id] || byNum[d.id]);
   const countries = gCountries.selectAll("path").data(world).join("path")
-    .attr("class", d => "country" + (groupById[d.id] ? " g-" + groupById[d.id] : "") + (hasDetails(d) ? " clickable" : ""))
+    .attr("class", d => "country " + (terrainOf(d.id) || "") + (groupById[d.id] ? " g-" + groupById[d.id] : "") + (hasDetails(d) ? " clickable" : ""))
     .attr("role", d => hasDetails(d) ? "button" : null)
     .attr("tabindex", d => hasDetails(d) ? 0 : null)
     .attr("aria-label", d => hasDetails(d) ? d.properties.name : null)
@@ -153,12 +162,15 @@
     });
 
   const labels = gLabels.selectAll("text").data(LABELS).join("text")
-    .attr("class", d => "label" + (d[3] === 2 ? " zoom-only" : ["United States", "China"].includes(d[0]) ? "" : " secondary")).attr("text-anchor", "middle").text(d => d[0]);
+    .attr("class", d => "label g-" + groupById[LABEL_NUM[d[0]] || NAME_NUM[d[0]]] + (d[3] === 2 ? " zoom-only" : ["United States", "China"].includes(d[0]) ? "" : " secondary")).attr("text-anchor", "middle").text(d => d[0]);
+
+  const seas = svg.select(".seas").selectAll("text").data(SEAS).join("text").attr("class", d => "sea " + (d[3] || "")).attr("text-anchor", "middle").text(d => d[0]);
 
   const routeClass = d => "t-" + d.tier + " k-" + d.kind;
+  const casings = gCasings.selectAll("path").data(lines).join("path").attr("class", routeClass);
   const cores = gCores.selectAll("path").data(lines).join("path").attr("class", routeClass);
   const arrows = gArrows.selectAll("path").data(lines).join("path").attr("class", routeClass);
-  const lineSets = [cores, arrows];
+  const lineSets = [casings, cores, arrows];
   const hits = gHits.selectAll("path").data(lines).join("path")
     .attr("data-kind", d => d.kind).attr("tabindex", 0).attr("role", "button")
     .attr("aria-label", d => d.isGroup ? `${d.name}, ${d.members.length} items` : `${d.name}, ${STATUS_LABEL[d.status] || d.status}`)
@@ -173,8 +185,8 @@
   function drawLights() {
     const m = new Map();
     for (const l of lines) {
-      if (!shownSet.has(l.id)) continue;
-      for (const p of [l.pts[0], l.pts[l.pts.length - 1]]) {
+      if (!shownSet.has(l.id) || (focusGroup && l.group !== focusGroup)) continue;
+      for (const p of [l.pts[0], sharesTrunk(l) ? asiaStops(l)[0] : l.pts[l.pts.length - 1]]) {
         const k = key(p);
         if (!m.has(k)) m.set(k, { k, p, kinds: new Set() });
         m.get(k).kinds.add(l.kind === "red" ? "red" : "blue");
@@ -182,12 +194,12 @@
     }
     gLights.selectAll("circle").data(Array.from(m.values()), d => d.k).join("circle")
       .attr("class", d => "endpoint" + (d.kinds.size > 1 ? "" : d.kinds.has("red") ? " t-cn" : " t-us"))
-      .attr("r", 2.25)
+      .attr("r", 3)
       .attr("transform", d => `translate(${P(d.p)})`);
   }
 
-  const projects = gProj.selectAll("circle").data(DATA.projects).join("circle")
-    .attr("class", d => "project st-" + d.status.replace(/\s+/g, "-")).attr("r", 4.25)
+  const projects = gProj.selectAll("g").data(DATA.projects).join("g")
+    .attr("class", d => "project st-" + d.status.replace(/\s+/g, "-"))
     .attr("tabindex", 0).attr("role", "button").attr("aria-label", d => d.name)
     .on("pointerenter", (e, d) => showTip(e, d.name, d.site + " · " + d.status))
     .on("pointermove", e => moveTip(e))
@@ -195,13 +207,16 @@
     .on("click", (e, d) => openProject(d))
     .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(d); } });
 
+  projects.append("circle").attr("r", 7);
+  projects.append("path").attr("d", PLANT);
+
   // state
   let restoringFocus = false;
   let step = 0, expandAll = false, activeId = null, selectedId = null, cat = "all";
   const expanded = new Set();
   const kindOn = { blue: true, red: true, leak: true };
   let projectsOn = true;
-  let shownSet = new Set();
+  let shownSet = new Set(), projectAt = new Map();
 
   const filterOk = d => (cat === "all" || d.catg === cat) && kindOn[d.kind];
   const listedProjects = () => cat === "all" && projectsOn ? DATA.projects : [];
@@ -215,15 +230,15 @@
   function applyVisibility() {
     const base = lines.filter(baseShown);
     const c = {};
-    for (const l of base) if (l.pts.length === 2) { const k = fanKey(l); l.fan = (c[k] = (c[k] || 0) + 1) - 1; }
+    for (const l of base) if (l.pts.length === 2 || isBypass(l)) { const k = isBypass(l) ? "leak>" + asiaStops(l)[0].country : fanKey(l); l.fan = (c[k] = (c[k] || 0) + 1) - 1; }
     shownSet = new Set(base.map(l => l.id));
     for (const id of [activeId, selectedId]) {
       const l = id && lineById.get(id);
       if (l && !l.isGroup && !shownSet.has(id)) { l.fan = l.fanAll || 0; shownSet.add(id); }
     }
     for (const sel of [...lineSets, hits]) sel.style("display", d => shownSet.has(d.id) ? null : "none");
-    cores.filter(d => shownSet.has(d.id)).style("--w", d => widthOf(d) + "px");
-    expandBtn.textContent = expandAll ? "Group routes" : "Show individual routes";
+    for (const sel of [casings, cores]) sel.filter(d => shownSet.has(d.id)).style("--w", d => widthOf(d) + "px");
+    groupBtn.setAttribute("aria-pressed", String(!expandAll));
     expandBtn.setAttribute("aria-pressed", String(expandAll));
     schedule();
   }
@@ -233,6 +248,18 @@
   const inUS = p => p.country === "United States", inChina = p => normCountry(p.country) === "China";
   const isPacific = l => !l.isGroup && ((inUS(l.from) && inChina(l.to)) || (inChina(l.from) && inUS(l.to)));
   const asiaStops = l => l.kind === "red" ? [l.from] : [...(l.via || []).filter(v => !inUS(v)), l.to];
+  // several bypasses hop between the same hubs, so past the first stop they share one line per hub into China;
+  // the hovered or selected route shows every stop
+  const isBypass = l => l.kind === "leak" && isPacific(l);
+  const sharesTrunk = l => isBypass(l) && asiaStops(l).length > 1 && l.id !== activeId && l.id !== selectedId;
+  const GATEWAY = { lat: 22.54, lon: 114.06 };
+  function trunkData() {
+    const m = d3.rollup(lines.filter(l => shownSet.has(l.id) && sharesTrunk(l) && normCountry(asiaStops(l)[0].country) !== "China"), v => ({ p: asiaStops(v[0])[0], n: v.length }), l => asiaStops(l)[0].country);
+    return Array.from(m, ([country, { p, n }]) => {
+      const a = P(p), b = P(GATEWAY), dx = b[0] - a[0], dy = b[1] - a[1], bend = { Thailand: 0.2, Malaysia: 0.12, Singapore: -0.12 }[country] || 0;
+      return { country, w: 1.9 + 0.7 * Math.sqrt(n), d: `M${a}Q${(a[0] + b[0]) / 2 + dy * bend},${(a[1] + b[1]) / 2 - dx * bend} ${b}` };
+    });
+  }
   function inversions(arr, f, near) {
     let n = 0;
     for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) if (f(arr[i]) > f(arr[j]) + near) n++;
@@ -251,13 +278,14 @@
       const lastY = l => P(l.to)[1];
       const orders = [
         (a, b) => asiaY(a) - asiaY(b) || lastY(a) - lastY(b) || usY(a) - usY(b),
+        (a, b) => Math.round(asiaY(a) / 24) - Math.round(asiaY(b) / 24) || usY(a) - usY(b),
         (a, b) => usY(a) - usY(b) || asiaY(a) - asiaY(b),
         (a, b) => asiaY(a) + usY(a) - asiaY(b) - usY(b)
       ].map(f => [...arr].sort(f));
-      return d3.least(orders, o => inversions(o, asiaY, 4) + inversions(o, usY, 24));
+      return d3.least(orders, o => inversions(o, asiaY, 10) + inversions(o, usY, 10));
     }).filter(a => a.length);
     const slots = set.length - 1 + (kinds.length - 1) * 0.8;
-    const top = 40, bottom = H - (narrow() ? 40 : 66);
+    const top = insetTop + 16, bottom = H - insetBottom() - 4;
     const pitch = Math.min(31, (bottom - top) / Math.max(slots, 1));
     const mid = d3.mean(set, l => (asiaY(l) + usY(l)) / 2);
     let y = Math.max(top, Math.min(bottom - pitch * slots, mid - pitch * slots / 2));
@@ -272,7 +300,7 @@
   function lanePath(l) {
     const { y, x0, x1 } = lanes.get(l.id);
     if (l.kind === "red") { const a = P(l.from), b = P(l.to); return `M${a}${sweep(a, [x0, y])}L${x1},${y}${sweep([x1, y], b)}`; }
-    const a = P(l.from), stops = asiaStops(l).map(P);
+    const a = P(l.from), stops = (sharesTrunk(l) ? asiaStops(l).slice(0, 1) : asiaStops(l)).map(P);
     let d = `M${a}${sweep(a, [x1, y])}L${x0},${y}${sweep([x0, y], stops[0])}`;
     for (let i = 1; i < stops.length; i++) {
       const [p, q] = [stops[i - 1], stops[i]], dx = q[0] - p[0], dy = q[1] - p[1];
@@ -283,7 +311,7 @@
 
   function linePath(it) {
     if (lanes.has(it.id)) return lanePath(it);
-    const pts = it.pts.map(P);
+    const pts = (sharesTrunk(it) ? [it.from, asiaStops(it)[0]] : it.pts).map(P);
     if (pts.length > 2) return smooth(pts);
     const [a, b] = pts;
     const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
@@ -302,14 +330,13 @@
     drawnT = T;
     if (baseT !== T) {
       baseT = T;
-      svg.select(".sphere").attr("d", geo({ type: "Sphere" }));
-      svg.select(".graticule").attr("d", geo(graticule));
       countries.attr("d", geo);
       svg.selectAll(".coast path").attr("d", geo(land));
-      labels.attr("transform", d => `translate(${P({ lon: d[1], lat: d[2] })})`);
+      for (const sel of [labels, seas]) sel.attr("transform", d => `translate(${P({ lon: d[1], lat: d[2] })})`);
     }
     const geom = new Map();
     layoutLanes();
+    mapEl.classList.toggle("has-lanes", lanes.size > 0);
     for (const l of lines) {
       if (!shownSet.has(l.id)) continue;
       const d = linePath(l);
@@ -320,29 +347,37 @@
         const tipPt = at(pos), back = at(pos - 6);
         const a = Math.atan2(tipPt.y - back.y, tipPt.x - back.x);
         const pt = (r, t) => [tipPt.x + r * Math.cos(a + t), tipPt.y + r * Math.sin(a + t)];
-        const l1 = pt(s, Math.PI * 0.82), r1 = pt(s, -Math.PI * 0.82), n = pt(s * 0.45, Math.PI);
-        return `M${tipPt.x},${tipPt.y}L${l1[0]},${l1[1]}L${n[0]},${n[1]}L${r1[0]},${r1[1]}Z`;
+        return `M${tipPt.x},${tipPt.y}L${pt(s, Math.PI * 0.84)}L${pt(s, -Math.PI * 0.84)}Z`;
       };
       let arrow = "";
       const lane = lanes.get(l.id);
       if (lane) {
-        const s = 6.5 + widthOf(l) * 2, dir = l.kind === "red" ? 1 : -1, x = dir > 0 ? lane.x1 : lane.x0;
-        arrow = `M${x},${lane.y}l${-dir * s},${-s * 0.55}l${dir * s * 0.45},${s * 0.55}l${-dir * s * 0.45},${s * 0.55}Z`;
-      } else if (L >= 24) arrow = head(L >= 90 ? L * 0.72 : L - 7, 6.5 + widthOf(l) * 2);
+        const s = 5 + widthOf(l) * 1.6, dir = l.kind === "red" ? 1 : -1, x = dir > 0 ? lane.x1 : lane.x0;
+        arrow = `M${x},${lane.y}l${-dir * s},${-s * 0.52}v${s * 1.04}Z`;
+      } else if (L >= 24) arrow = head(L >= 90 ? L * 0.72 : L - 7, 5 + widthOf(l) * 1.6);
       geom.set(l.id, { d, arrow, spots: [0.5, 0.4, 0.6, 0.32, 0.7].map(t => { const m = at(L * t), a = at(L * t - 8), b = at(L * t + 8); return { x: m.x, y: m.y, slope: (b.y - a.y) / (Math.abs(b.x - a.x) || 1) }; }), L });
     }
-    for (const sel of [cores, hits]) sel.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).d);
+    for (const sel of [casings, cores, hits]) sel.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).d);
     arrows.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).arrow);
+    const trunks = trunkData();
+    gTrunks.selectAll("path").data(trunks.flatMap(d => [{ ...d, c: "casing" }, { ...d, c: "core" }])).join("path")
+      .attr("class", d => "k-leak " + d.c).style("--w", d => d.w + "px").attr("d", d => d.d);
     drawLights();
-    const viaPts = Array.from(new Map(lines.filter(l => shownSet.has(l.id) && !l.isGroup).flatMap(l => l.via || []).map(p => [key(p), p])).values());
-    gVias.selectAll("circle").data(viaPts).join("circle").attr("class", "via").attr("r", 1.6).attr("transform", d => `translate(${P(d)})`);
-    projects.attr("transform", d => `translate(${P(d)})`);
+    const viaPts = Array.from(new Map(lines.filter(l => shownSet.has(l.id) && !l.isGroup && (!focusGroup || l.group === focusGroup)).flatMap(l => sharesTrunk(l) ? [] : l.via || []).concat(trunks.length ? [GATEWAY] : []).map(p => [key(p), p])).values());
+    gVias.selectAll("circle").data(viaPts).join("circle").attr("class", "via").attr("r", 2.5).attr("transform", d => `translate(${P(d)})`);
+    projectAt = new Map();
+    for (const d of DATA.projects) {
+      const at = P(d);
+      while ((!narrow() || T.k >= 1.8) && [...projectAt.values()].some(o => Math.hypot(o[0] - at[0], o[1] - at[1]) < 8)) at[0] -= 13;
+      projectAt.set(d.id, at);
+    }
+    projects.attr("transform", d => `translate(${projectAt.get(d.id)})`);
     mapEl.classList.toggle("zoomed-in", T.k >= 1.8);
     drawLabels(geom);
   }
   const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
 
-  const labelWidth = (text, icon) => text.length * 6.4 + 6 + (icon ? 17 : 0);
+  const labelWidth = (text, icon) => text.length * 6.4 + 6 + (icon ? 18 : 0);
   const labelText = l => l.isGroup ? `${cat === "all" ? l.name : CATG_LABEL[cat]} · ${live(l).length}` : (l.short_label || shortName(l.name));
   function drawLabels(geom) {
     const shown = lines.filter(l => geom.has(l.id) && (!focusGroup || l.group === focusGroup));
@@ -355,9 +390,9 @@
         if (step === 0 && !expandAll && !focusGroup && l.id !== activeId && geom.get(l.id).L < 170) continue;
         if (expandAll && !focusGroup && !lanes.has(l.id) && l.id !== activeId && geom.get(l.id).L < 240) continue;
         const text = labelText(l), lane = lanes.get(l.id);
-        const cls = "k-" + l.kind + (l.isGroup ? " grp" : "") + (isFocus(l) ? " focus" : "");
+        const cls = "k-" + l.kind + " t-" + l.tier + (l.isGroup ? " grp" : "") + (isFocus(l) ? " focus" : "");
         if (lane) {
-          if (lane.pitch >= 14) cands.push({ id: l.id, text, icon: iconOf(l), spots: [[lane.lx, lane.y]], cls, anchor: "start", fixed: true, h: Math.min(20, lane.pitch - 1.5) });
+          if (lane.pitch >= 14) cands.push({ id: l.id, text, icon: iconOf(l), spots: [[lane.lx, lane.y]], cls, anchor: "start", fixed: true, h: Math.min(22, lane.pitch - 1.5) });
           continue;
         }
         cands.push({ id: l.id, text, icon: iconOf(l), spots: isFocus(l) && geom.get(l.id).L < 260
@@ -367,8 +402,8 @@
     }
     if (STEPS[step].projects && !mapEl.classList.contains("hide-projects")) {
       for (const p of DATA.projects) {
-        const [x, y] = P(p);
-        cands.push({ id: p.id, text: p.name, spots: [[x + 10, y + 4]], cls: "proj-label", anchor: "start" });
+        const [x, y] = projectAt.get(p.id);
+        cands.push({ id: p.id, text: p.name, spots: [[x + 14, y + 4], [x - 12 - labelWidth(p.name), y + 4]], cls: "proj-label", anchor: "start" });
       }
     }
     const placed = [];
@@ -380,12 +415,12 @@
     cands.sort((a, b) => !!b.fixed - !!a.fixed);
     for (const c of cands) {
       if (step === 0 && !c.fixed && placed.length >= 12 && !lanes.size) break;
-      const w = labelWidth(c.text, c.icon) + (c.icon ? 12 : 0), h = c.icon ? 20 : 15;
+      const w = labelWidth(c.text, c.icon) + (c.icon ? 12 : 0), h = c.icon ? 22 : 15;
       for (const [x, y, lead] of c.spots) {
         const x0 = c.anchor === "middle" ? x - w / 2 : x - 3;
         const box = c.icon ? [x0, y - h / 2, x0 + w, y + h / 2] : [x0, y - 11, x0 + w, y - 11 + h];
         if (c.fixed) { boxes.push(box); placed.push(Object.assign({}, c, { x, y })); break; }
-        if (box[0] < 4 || box[2] > Math.min(W - 4, panelLeft - 6) || box[1] < 4 || box[3] > H - 4) continue;
+        if (box[0] < 4 || box[2] > Math.min(W - 4, panelLeft - 6) || box[1] < insetTop - 6 || box[3] > H - 4) continue;
         if (boxes.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
         boxes.push(box); placed.push(Object.assign({}, c, { x, y, lead })); break;
       }
@@ -394,6 +429,7 @@
       const g = enter.append("g");
       g.append("line");
       g.append("rect");
+      g.append("circle");
       g.append("path");
       g.append("text");
       return g;
@@ -402,12 +438,13 @@
       .each(function (d) {
         const g = d3.select(this);
         const text = g.select("text").attr("text-anchor", "start").text(d.text);
-        const full = text.node().getComputedTextLength() + 33;
+        const h = d.h || 22, badge = h / 2 - 2, full = text.node().getComputedTextLength() + h + 13;
         const left = d.icon && d.anchor === "middle" ? -full / 2 : 0;
-        text.attr("x", d.icon ? left + 25 : 0).attr("y", d.icon ? 4 : 0);
-        g.select("path").attr("d", d.icon || null).attr("transform", d.icon ? `translate(${left + 8},-6)` : null);
+        text.attr("x", d.icon ? left + h + 3 : 0).attr("y", d.icon ? 4.2 : 0);
+        g.select("circle").attr("display", d.icon ? null : "none").attr("cx", left + h / 2).attr("r", badge);
+        g.select("path").attr("d", d.icon || null).attr("transform", d.icon ? `translate(${left + h / 2},0) scale(${badge / 7.4}) translate(-6,-6)` : null);
         g.select("line").attr("y2", d.lead || 0);
-        g.select("rect").attr("display", d.icon ? null : "none").attr("x", left).attr("y", -(d.h || 20) / 2).attr("width", full).attr("height", d.h || 20).attr("rx", (d.h || 20) / 2);
+        g.select("rect").attr("display", d.icon ? null : "none").attr("x", left).attr("y", -h / 2).attr("width", full).attr("height", h).attr("rx", h / 2);
       });
   }
 
@@ -427,13 +464,17 @@
     if (panel.classList.contains("open")) closePanel();
   });
 
+  const head = document.querySelector(".head");
+  let insetTop = 0;
+  const insetBottom = () => step ? tour.offsetHeight + 28 : narrow() ? 64 : 62;
   function layout() {
-    const { width, height } = mapEl.getBoundingClientRect();
-    if (width === W && height === H) return;
-    W = width; H = height;
+    const { width, height } = mapEl.getBoundingClientRect(), top = head.offsetHeight;
+    if (width === W && height === H && top === insetTop) return;
+    W = width; H = height; insetTop = top;
+    document.body.style.setProperty("--head", top + "px");
     svg.attr("viewBox", `0 0 ${W} ${H}`);
     const side = narrow() ? 14 : 60;
-    proj.fitExtent([[side, 24], [W - side, H - 34]], fitPts);
+    proj.fitExtent([[side, insetTop + 12], [W - side, H - 50]], fitPts);
     baseT = null;
     zoom.translateExtent([[-W * 0.35, -H * 0.25], [W * 1.35, H * 1.25]]);
     schedule();
@@ -451,7 +492,7 @@
     const xy = points.map(p => proj([p.lon, p.lat]));
     const [x0, x1] = d3.extent(xy, d => d[0]), [y0, y1] = d3.extent(xy, d => d[1]);
     const bx0 = narrow() ? 16 : 48, bx1 = room - (narrow() ? 16 : 40);
-    const by0 = 32, by1 = H - 36;
+    const by0 = insetTop + 16, by1 = H - insetBottom();
     const k = Math.max(room < W ? 0.8 : 1, Math.min(room < W ? 3 : 4, 0.82 * Math.min((bx1 - bx0) / Math.max(x1 - x0, 1), (by1 - by0) / Math.max(y1 - y0, 1))));
     return d3.zoomIdentity.translate((bx0 + bx1) / 2 - k * (x0 + x1) / 2, (by0 + by1) / 2 - k * (y0 + y1) / 2).scale(k);
   }
@@ -498,7 +539,7 @@
     return `<li><button class="rowbtn" data-id="${esc(it.id)}"><span class="sw ${it.kind === "leak" ? "leak" : it.tier}"></span><span class="nm">${esc(it.name)}${it.chokepoint ? ` <span class="star-txt" title="Chokepoint">★</span>` : ""}</span><span class="st">${esc(STATUS_LABEL[it.status] || it.status)}</span></button></li>`;
   }
   function projectRowHtml(p) {
-    return `<li><button class="rowbtn" data-project="${esc(p.id)}"><span class="sw proj"></span><span class="nm">${esc(p.name)}</span><span class="st">${esc(p.status[0].toUpperCase() + p.status.slice(1))}</span></button></li>`;
+    return `<li><button class="rowbtn" data-project="${esc(p.id)}"><span class="pin"></span><span class="nm">${esc(p.name)}</span><span class="st">${esc(p.status[0].toUpperCase() + p.status.slice(1))}</span></button></li>`;
   }
   function wireRows(root) {
     root.querySelectorAll("[data-project]").forEach(b => {
@@ -521,7 +562,7 @@
       const arr = matching.filter(d => d.kind === k);
       if (!arr.length) return "";
       return `<h3><span class="sw ${k === "blue" ? "us" : k === "red" ? "cn" : "leak"}"></span>${KIND_LABEL[k]} · ${arr.length}</h3><ul class="rows">${arr.map(rowHtml).join("")}</ul>`;
-    }).join("") + (sites.length ? `<h3><span class="sw proj"></span>US manufacturing projects · ${sites.length}</h3><ul class="rows">${sites.map(projectRowHtml).join("")}</ul>` : "");
+    }).join("") + (sites.length ? `<h3><span class="pin"></span>US manufacturing projects · ${sites.length}</h3><ul class="rows">${sites.map(projectRowHtml).join("")}</ul>` : "");
     indexList.innerHTML = html || `<p class="empty">No items match these filters.</p>`;
     wireRows(indexList);
   }
@@ -605,6 +646,7 @@
       <div class="chips"><span class="chip ${g.kind === "leak" ? "leak" : g.tier}">${esc(g.kind === "leak" ? "Export-control bypass" : LEV_LABEL[g.members[0].leverage])}</span><span class="chip">${members.length} items</span></div>
       <h2>${esc(g.name)}</h2>
       <p class="route">${esc(g.from.site)} → ${esc(g.to.site)}</p>
+      ${members.some(m => isBypass(m) && asiaStops(m).length > 1) ? `<p class="note">Past their first stop, routes share one line per hub into China. Select a route to see every stop.</p>` : ""}
       ${typesOf(members).map(([c, n]) => `<h3 class="type"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${ICON[c]}"/></svg>${esc(CATG_LABEL[c])} · ${n}</h3><ul class="rows">${members.filter(m => m.catg === c).map(rowHtml).join("")}</ul>`).join("")}`);
     wireRows(panelBody);
     showBeside(members.flatMap(m => m.pts));
@@ -644,7 +686,7 @@
 
   // guided tour
   const stepMeta = document.getElementById("step-meta"), stepTitle = document.getElementById("step-title"), stepText = document.getElementById("step-text");
-  const prevBtn = document.getElementById("prev"), nextBtn = document.getElementById("next"), expandBtn = document.getElementById("expand-all");
+  const prevBtn = document.getElementById("prev"), nextBtn = document.getElementById("next"), expandBtn = document.getElementById("expand-all"), groupBtn = document.getElementById("group-all"), routeView = document.getElementById("route-view");
   const tour = document.getElementById("tour");
   const tourBtn = document.getElementById("start-tour");
 
@@ -664,8 +706,9 @@
     stepTitle.textContent = n ? s.title : "";
     stepText.textContent = n ? s.text : "";
     prevBtn.disabled = n <= 1;
-    nextBtn.textContent = n === STEPS.length - 1 ? "Return to map" : "Next";
-    expandBtn.hidden = n !== 0;
+    nextBtn.textContent = n === STEPS.length - 1 ? "Done" : "Next";
+    routeView.hidden = n !== 0;
+    document.body.classList.toggle("touring", n > 0);
     mapEl.classList.toggle("step-projects", !!s.projects);
     layout();
     svg.transition().duration(reduceMotion ? 0 : 400).call(zoom.transform, tourView(n));
@@ -681,8 +724,8 @@
   document.getElementById("end-tour").addEventListener("click", endTour);
   prevBtn.addEventListener("click", () => goStep(step - 1));
   nextBtn.addEventListener("click", () => step === STEPS.length - 1 ? endTour() : goStep(step + 1));
-  expandBtn.addEventListener("click", () => {
-    expandAll = !expandAll;
+  for (const [btn, all] of [[groupBtn, false], [expandBtn, true]]) btn.addEventListener("click", () => {
+    expandAll = all;
     closePanel(false);
     applyVisibility();
   });
@@ -714,11 +757,12 @@
 
   const resizeObserver = new ResizeObserver(() => {
     const { width, height } = mapEl.getBoundingClientRect();
-    if (width === W && height === H) return;
+    if (width === W && height === H && head.offsetHeight === insetTop) return;
     layout();
     svg.call(zoom.transform, tourView(step));
   });
   resizeObserver.observe(mapEl);
+  resizeObserver.observe(head);
   goStep(0);
   applyFilters();
   mapStatus.hidden = true;

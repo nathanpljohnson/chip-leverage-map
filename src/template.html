@@ -13,13 +13,13 @@
 <a class="skip-link" href="#map">Skip to map</a>
 <!-- Toolbar icons from Feather v4.29.2 (MIT), Copyright (c) 2013-2023 Cole Bemis. See src/vendor/feather-LICENSE.txt. -->
 <header class="head">
-  <div>
+  <div class="title">
     <h1>Chip Leverage Map</h1>
-    <p class="snapshot">AI chip supply chain · December 30, 2026 snapshot</p>
+    <p class="snapshot">AI chip supply chain · December 30, 2026</p>
   </div>
   <div class="controls" role="group" aria-label="Map controls">
-    <button class="toggle list" id="t-index" aria-expanded="false" aria-controls="index"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Browse items <span class="n"></span></button>
-    <label class="select" for="cat">Type
+    <button class="btn" id="t-index" aria-expanded="false" aria-controls="index"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L21 21"/></svg>Browse <span class="n"></span></button>
+    <label class="btn select" for="cat"><span class="select-name">Type</span>
       <select id="cat">
         <option value="all">All</option>
         <option value="chips">Chips &amp; data center gear</option>
@@ -28,38 +28,27 @@
         <option value="minerals">Minerals</option>
         <option value="software">Software &amp; cloud</option>
       </select>
+      <svg class="icon updown" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.5l5-5 5 5M7 14.5l5 5 5-5"/></svg>
     </label>
-    <button class="btn" id="expand-all" type="button" aria-pressed="false">Show individual routes</button>
-    <button class="btn" id="start-tour" type="button" aria-expanded="false" aria-controls="tour">Guided tour</button>
+    <div class="seg" id="route-view" role="group" aria-label="Route view">
+      <button type="button" id="group-all" aria-pressed="true">Grouped</button>
+      <button type="button" id="expand-all" aria-pressed="false">All Routes</button>
+    </div>
+    <button class="btn primary" id="start-tour" type="button" aria-expanded="false" aria-controls="tour">Guided Tour</button>
   </div>
 </header>
-<section class="tour" id="tour" aria-label="Guided tour" hidden>
-  <div class="tour-copy">
-    <div class="tour-meta" id="step-meta"></div>
-    <h2 id="step-title" tabindex="-1"></h2>
-    <p id="step-text"></p>
-  </div>
-  <div class="tour-nav">
-    <button class="btn" id="prev" type="button">Back</button>
-    <button class="btn primary" id="next" type="button">Next</button>
-    <button class="btn" id="end-tour" type="button">End tour</button>
-  </div>
-</section>
 
 <main class="workspace" aria-label="Supply chain map">
 <svg id="map" role="group" tabindex="0" aria-label="World map of AI chip supply chain flows between the US, its allies and China">
   <defs>
     <path id="measure"></path>
-    <pattern id="hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)">
-      <rect width="4" height="4" fill="var(--land)"></rect>
-      <line x1="0" y1="0" x2="0" y2="4" stroke="var(--land-edge)" stroke-width="1.2"></line>
-    </pattern>
   </defs>
   <g class="viewport">
-  <path class="sphere"></path>
-  <path class="graticule"></path>
-  <g class="coast"><path class="c3"></path><path class="c2"></path><path class="c1"></path></g>
+  <g class="coast"><path class="c1"></path></g>
   <g class="countries"></g>
+  <g class="seas"></g>
+  <g class="trunks"></g>
+  <g class="casings"></g>
   <g class="cores"></g>
   <g class="arrows"></g>
   <g class="endpoints"></g>
@@ -72,56 +61,59 @@
 </svg>
 <p class="map-status" id="map-status" role="status">Loading map…</p>
 <noscript><p class="map-status">Enable JavaScript to explore the map.</p></noscript>
-<ul class="route-key" aria-label="Route colors">
-  <li><span class="sw us" aria-hidden="true"></span>US and allies → China</li>
-  <li><span class="sw cn" aria-hidden="true"></span>China → US</li>
-  <li><span class="sw leak" aria-hidden="true"></span>Export-control bypass</li>
-</ul>
 <aside class="overlay legend" aria-label="Legend">
   <details id="legend-details">
-    <summary>Legend</summary>
+    <summary><span class="key-short">Legend</span><span class="key-item"><span class="sw us"></span>US and allies → China</span><span class="key-item"><span class="sw cn"></span>China → US</span><span class="key-item"><span class="sw leak"></span>Export-control bypass</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></summary>
     <div class="legend-body">
       <h2>Routes and projects</h2>
       <ul>
-        <li><button class="ltoggle" data-f="blue" aria-pressed="true"><span class="sws"><span class="sw us"></span><span class="sw ally"></span></span><span>US and allies → China</span><span class="n"></span></button></li>
+        <li><button class="ltoggle" data-f="blue" aria-pressed="true"><span class="sws"><span class="sw us"></span></span><span>US and allies → China</span><span class="n"></span></button></li>
         <li><button class="ltoggle" data-f="red" aria-pressed="true"><span class="sws"><span class="sw cn"></span></span><span>China → US</span><span class="n"></span></button></li>
         <li><button class="ltoggle" data-f="leak" aria-pressed="true"><span class="sws"><span class="sw leak"></span></span><span>Reported export-control bypasses</span><span class="n"></span></button></li>
-        <li><button class="ltoggle" data-f="projects" aria-pressed="true"><span class="sws"><span class="sw proj"></span></span><span>New US plant or mine</span><span class="n"></span></button></li>
+        <li><button class="ltoggle" data-f="projects" aria-pressed="true"><span class="sws"><span class="pin"></span></span><span>New US plant or mine</span><span class="n"></span></button></li>
         <li class="static"><span class="sws"><span class="sw thick"></span></span><span>Thicker line: more items</span></li>
         <li class="static"><span class="star-txt">★</span><span>Chokepoint: one country or company makes most of it</span></li>
         <li class="static"><span class="key-via" aria-hidden="true">●</span><span>Route endpoint</span></li>
-        <li class="static"><span class="key-via" aria-hidden="true">·</span><span>Transit stop</span></li>
+        <li class="static"><span class="key-via stop" aria-hidden="true">●</span><span>Transit stop</span></li>
       </ul>
-      <h2>Countries</h2>
+      <h2>Country names</h2>
       <div class="cols">
-        <span class="legend-item"><span class="fill us"></span> United States</span>
-        <span class="legend-item"><span class="fill ally"></span> US allies</span>
-        <span class="legend-item"><span class="fill china"></span> China</span>
-        <span class="legend-item"><span class="fill partner"></span> China's partners</span>
-        <span class="legend-item"><span class="fill transit"></span> Transit hubs</span>
+        <span class="legend-item"><span class="name us">A</span> US and allies</span>
+        <span class="legend-item"><span class="name china">A</span> China and partners</span>
+        <span class="legend-item"><span class="name transit">A</span> Transit hubs</span>
       </div>
       </div>
   </details>
 </aside>
 
 <div class="overlay zoom" role="group" aria-label="Zoom">
-  <button id="zin" aria-label="Zoom in">+</button>
-  <button id="zout" aria-label="Zoom out">−</button>
+  <button id="zin" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="zout" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
   <button id="zreset" class="reset" aria-label="Reset view"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
 </div>
 
 
 <aside class="overlay drawer index" id="index" aria-labelledby="index-title">
   <div class="index-tools">
-    <div class="index-head"><h2 id="index-title">Browse items</h2><button class="close" id="index-close" type="button" aria-label="Close item list">×</button></div>
-    <label class="search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="search-items" type="search" aria-label="Search items" placeholder="Search items" autocomplete="off"></label>
+    <div class="index-head"><h2 id="index-title">Browse</h2><button class="close" id="index-close" type="button" aria-label="Close item list"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <label class="search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="search-items" type="search" aria-label="Search items" placeholder="Search" autocomplete="off"></label>
   </div>
   <div id="index-list"></div>
 </aside>
 <aside class="overlay drawer panel" id="panel" aria-label="Details">
-  <button class="close" id="close" type="button" aria-label="Close details">×</button>
+  <button class="close" id="close" type="button" aria-label="Close details"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   <div id="panel-body"></div>
 </aside>
+<section class="tour" id="tour" aria-label="Guided tour" hidden>
+  <div class="tour-meta" id="step-meta"></div>
+  <h2 id="step-title" tabindex="-1"></h2>
+  <p id="step-text"></p>
+  <div class="tour-nav">
+    <button class="btn" id="end-tour" type="button">End Tour</button>
+    <button class="btn" id="prev" type="button">Back</button>
+    <button class="btn primary" id="next" type="button">Next</button>
+  </div>
+</section>
 </main>
 <div id="tip"></div>
 
