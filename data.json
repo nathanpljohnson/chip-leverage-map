@@ -2055,7 +2055,7 @@
    "used_for": "Server fans, hard drive motors, EVs, missiles, robotics.",
    "status": "restricted",
    "status_detail": "Magnets containing dysprosium, terbium or samarium-cobalt have needed Chinese export licenses since April 2025; that was never suspended. The wider October 2025 rules are paused until January 10, 2027. In late December the two sides agreed to extend their truce to July 10, 2027, but no formal notice moving this date was found. Reuters reported that China is weighing a broad rare earth export ban in response to the US chip bill.",
-   "evidence": "IEA: China makes about 94% of permanent magnets.",
+   "evidence": "IEA: China made about 94% of the world's sintered permanent magnets, the main type, in 2024.",
    "contested": false,
    "sources": [
     {
@@ -2086,7 +2086,7 @@
    ],
    "confidence": "high",
    "chokepoint": true,
-   "chokepoint_note": "China makes about 94% of the world's permanent magnets.",
+   "chokepoint_note": "China made about 94% of the world's sintered permanent magnets, the main type, in 2024.",
    "short_label": "Rare earth magnets",
    "tip": "Strong small magnets used in motors and server fans; licenses are needed for heavy rare earth ones."
   },
@@ -2538,7 +2538,7 @@
     {
      "title": "Micron Technology Form 10-K, FY2026",
      "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000023/mu-20260903.htm",
-     "date": "2026-09-03"
+     "date": "2026-10-09"
     }
    ]
   },
@@ -2656,9 +2656,9 @@
      "date": "2025-07-15"
     },
     {
-     "title": "Apple, MP Materials announce $500 million deal to expand US rare-earth supply chain",
-     "url": "https://www.businesswire.com/news/home/20251118096805/en",
-     "date": "2025-11-18"
+     "title": "MP Materials: $500 million magnet partnership with Apple",
+     "url": "https://mpmaterials.com/news/mp-materials-and-apple-announce-500-million-partnership-to-produce-recycled-rare-earth-magnets-in-the-united-states/",
+     "date": "2025-07-15"
     }
    ]
   },
@@ -2672,7 +2672,7 @@
    "what": "Alumina refinery adding a gallium extraction circuit, the first large-scale US primary gallium plan.",
    "closes_gap": "Gallium, where China supplies roughly 98 to 99% of low-purity gallium.",
    "status": "announced",
-   "status_detail": "Announced in January 2026 as a $450 million partnership with the US government, targeting up to 50 tonnes of gallium a year. A later $100 million brought the War Department's total stake to $400 million. No confirmed start of production was found.",
+   "status_detail": "Announced in January 2026 as a $450 million partnership with the US government, targeting up to 50 tonnes of gallium a year. A later $100 million brought the War Department's total stake to $400 million. In August 2026 Atalco said a pilot gallium plant was built and being tested, with first output expected that fall; no confirmation that it started was found.",
    "sources": [
     {
      "title": "Atalco: partnership with US government",
