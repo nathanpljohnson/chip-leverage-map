@@ -53,12 +53,14 @@
     "blue|South Korea|China": "Korean memory"
   };
   const PHONE_NAME = { "Minerals, magnets and batteries": "Minerals and batteries", "Japanese tools and chemicals": "Japanese tools" };
+  // phoneRows: on phones, label rows kept free above and below the lanes for the other routes; short phones group the lanes instead
+  // alsoShow: widens the phone view so the Myanmar route is not at the very edge
   const STEPS = [
     { title: "Overview" },
     { title: "US chip technology", text: "US companies supply advanced chips, design software, and tools for etching and inspection.", test: d => d.kind === "blue" && d.tier === "us" },
     { title: "Allied suppliers", text: "The Netherlands, Japan, Taiwan, and South Korea supply lithography, chemicals, fabrication, and memory.", groupOnPhones: true, test: d => d.kind === "blue" && d.tier === "ally" },
-    { title: "Reported export-control bypasses", text: "Open a route to see its sources and whether the case was reported, alleged, charged, or convicted.", groupWhenShort: true, test: d => d.kind === "leak" },
-    { title: "Supplies from China", text: "Explore US dependencies on Chinese minerals, magnets, older chips, and battery cells.", test: d => d.kind === "red" },
+    { title: "Reported export-control bypasses", text: "Open a route to see its sources and whether the case was reported, alleged, charged, or convicted.", phoneRows: [2, 1], test: d => d.kind === "leak" },
+    { title: "Supplies from China", text: "Explore US dependencies on Chinese minerals, magnets, older chips, and battery cells.", phoneRows: [0, 4], alsoShow: { lat: 26, lon: 89 }, test: d => d.kind === "red" },
     { title: "US manufacturing projects", text: "Select a site to see what it makes, which supply gap it addresses, and its reported status.", projects: true }
   ];
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -238,7 +240,7 @@
     if (step > 0) {
       const s = STEPS[step];
       if (!s.test || !s.test(d)) return false;
-      if (!narrow() || !(s.groupOnPhones || s.groupWhenShort && H < 700)) return !d.isGroup;
+      if (!narrow() || !(s.groupOnPhones || s.phoneRows && H < 700)) return !d.isGroup;
     }
     if (d.isGroup) return !expandAll && !expanded.has(d.id);
     return !d.group || expandAll || expanded.has(d.group);
@@ -308,9 +310,8 @@
       return d3.least(orders, o => inversions(o, asiaY, 10) + inversions(o, usY, 10));
     }).filter(a => a.length);
     const gap = narrow() ? 0.4 : 0.8, slots = set.length - 1 + (kinds.length - 1) * gap;
-    // on phones, leave a row above or below the lanes for each route that isn't one
-    const spare = STEPS[step].groupWhenShort && narrow() ? Math.min(3, lines.filter(l => shownSet.has(l.id) && !isPacific(l)).length) : 0;
-    const top = topEdge() + 16 + 31 * Math.ceil(spare / 2), bottom = bottomEdge() - (spare > 1 ? 44 : 4);
+    const [above, below] = narrow() && STEPS[step].phoneRows || [0, 0];
+    const top = topEdge() + 16 + 31 * above, bottom = bottomEdge() - (below ? 16 + 28 * below : 4);
     const pitch = Math.min(31, (bottom - top) / Math.max(slots, 1));
     const mid = d3.mean(set, l => (asiaY(l) + usY(l)) / 2);
     let y = Math.max(top, Math.min(bottom - pitch * slots, mid - pitch * slots / 2));
@@ -382,7 +383,7 @@
         const s = 5 + widthOf(l) * 1.6, dir = l.kind === "red" ? 1 : -1, x = dir > 0 ? lane.x1 : lane.x0;
         arrow = `M${x},${lane.y}l${-dir * s},${-s * 0.52}v${s * 1.04}Z`;
       } else if (L >= 24) arrow = head(L >= 90 ? L * 0.72 : L - 7, 5 + widthOf(l) * 1.6);
-      geom.set(l.id, { d, arrow, trace: narrow() && !lane ? d3.range(0, L, 10).map(at) : [], spots: [0.5, 0.4, 0.6, 0.32, 0.7].map(t => { const m = at(L * t), a = at(L * t - 8), b = at(L * t + 8); return { x: m.x, y: m.y, slope: (b.y - a.y) / (Math.abs(b.x - a.x) || 1) }; }), L });
+      geom.set(l.id, { d, arrow, trace: narrow() && !lane ? d3.range(0, L, STEPS[step].phoneRows ? 5 : 10).map(at) : [], spots: [0.5, 0.4, 0.6, 0.32, 0.7].map(t => { const m = at(L * t), a = at(L * t - 8), b = at(L * t + 8); return { x: m.x, y: m.y, slope: (b.y - a.y) / (Math.abs(b.x - a.x) || 1) }; }), L });
     }
     for (const sel of [casings, cores, hits]) sel.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).d);
     arrows.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).arrow);
@@ -415,7 +416,7 @@
       for (const f of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
         const m = trace[Math.floor(trace.length * f)];
         if (!m) continue;
-        for (const o of [0, ...d3.range(22, reach, 14).flatMap(v => [-v, v])]) for (const s of [0, -0.4, 0.4, -0.2, 0.2]) {
+        for (const o of [0, ...d3.range(22, reach, 14).flatMap(v => [-v, v])]) for (const s of [0, -0.4, 0.4, -0.2, 0.2, 0.5 - 11 / w]) {
           const y = m.y + o, x0 = Math.max(6, Math.min(W - 6 - w, m.x - w / 2 + s * w)), box = [x0 - 1, y - 12, x0 + w + 1, y + 12];
           if (m.x < x0 + 10 || m.x > x0 + w - 10 || box[1] < topEdge() || box[3] > bottomEdge()) continue;
           const lo = Math.min(y, m.y), hi = Math.max(y, m.y);
@@ -789,6 +790,7 @@
   function tourView(n) {
     const s = STEPS[n];
     const inStep = items.filter(d => s.test?.(d) && filterOk(d)), pacific = cramped() ? pacificPts(inStep) : [];
+    if (pacific.length && s.alsoShow) pacific.push(s.alsoShow);
     const pts = pacific.length ? pacific : s.projects ? DATA.projects : items.filter(d => s.test?.(d) && filterOk(d)).flatMap(d => d.pts);
     return n === 0 ? homeView() : fitTo(pts);
   }

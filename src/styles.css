@@ -301,6 +301,8 @@ h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.012em; line-height:
 
 @media (max-width: 760px) and (max-height: 600px) {
   .all-routes .legend { display: none; }
+  .tour { padding: .8rem 1rem 1rem; }
+  .tour p { font-size: .875rem; }
 }
 
 @media (pointer: coarse) {
