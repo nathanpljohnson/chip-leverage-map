@@ -50,15 +50,20 @@
      "title": "Nvidia is in talks with Trump administration about new chip for China (PBS)",
      "url": "https://www.pbs.org/newshour/economy/nvidia-is-in-talks-with-trump-administration-about-new-chip-for-china-companys-ceo-says",
      "date": "2025-08-22"
+    },
+    {
+     "title": "Epoch AI: AI chip market share by designer",
+     "url": "https://epoch.ai/graphs/ai-chip-market-share-by-designer",
+     "date": "2026-12-30"
     }
    ],
    "confidence": "medium",
    "chokepoint": true,
-   "chokepoint_note": "Nvidia supplied an estimated 63% of the AI computing power sold or shipped worldwide in Q2 2026; Google was second at 25%.",
+   "chokepoint_note": "In December 2024 the European Commission found Nvidia dominant in the world market for data center GPUs. Counting rival designs such as Google's too, Epoch AI estimates Nvidia supplied 63% of the AI computing power sold or shipped in Q2 2026; Google was second at 25%.",
    "chokepoint_source": {
-    "title": "Epoch AI: AI chip market share by designer",
-    "url": "https://epoch.ai/graphs/ai-chip-market-share-by-designer",
-    "date": "2026-12-30"
+    "title": "European Commission: Nvidia / Run:ai merger decision (M.11766)",
+    "url": "https://ec.europa.eu/competition/mergers/cases1/202516/M_11766_10599589_2740_3.pdf",
+    "date": "2024-12-20"
    },
    "short_label": "Nvidia Blackwell chips",
    "tip": "Nvidia's newest, fastest AI chips cannot be sold to China, and Congress has voted to write that into law."
@@ -848,8 +853,8 @@
    "what_it_is": "A way of stacking processor and memory chips together on one base; TSMC's version is the industry standard for AI chips.",
    "used_for": "Assembling top AI accelerators.",
    "status": "blocked",
-   "status_detail": "No rule names CoWoS, but US foundry rules from January 2025 and November 2026 also bind chip packagers, and TSMC has stopped advanced work for many Chinese designers. The US also controls advanced packaging equipment sold anywhere in China. Analysts at TechInsights suspected a Chinese copy of CoWoS-S in one Huawei chip; no official source confirms it.",
-   "evidence": "In 2024, heise reported TechInsights' finding that the packaging of Huawei's Ascend 910B was strongly based on CoWoS-S.",
+   "status_detail": "No rule names CoWoS, but US foundry rules from January 2025 and November 2026 also bind chip packagers, and TSMC has stopped advanced work for many Chinese designers. The US also controls advanced packaging equipment sold anywhere in China. Huawei gets advanced packaging anyway: Taiwan's DSET think tank names China's SJ Semiconductor as its main packager. Analysts at TechInsights suspected a Chinese copy of CoWoS-S in one Huawei chip; no official source confirms that.",
+   "evidence": "The US-China Commission reported in November 2026 that Huawei's Ascend 910C joins two processor dies and memory in an advanced package. In 2024, heise reported TechInsights' finding that the older 910B's packaging was strongly based on CoWoS-S.",
    "contested": false,
    "sources": [
     {
@@ -868,6 +873,16 @@
      "date": "2026-12-11"
     },
     {
+     "title": "US-China Commission: 2026 report to Congress, chapter 8 on China's AI chips",
+     "url": "https://www.uscc.gov/sites/default/files/2026-11/Chapter_8--Silicon_to_Sovereignty_Chinas_Bid_to_Control_the_AI_Tech_Stack.pdf",
+     "date": "2026-11-18"
+    },
+    {
+     "title": "DSET (Taiwan): advanced packaging and China's race for AI computing",
+     "url": "https://dset.tw/wp-content/uploads/2026/06/The-Great-Breakout_Advanced-Packaging-and-Chinas-Race-for-AI-Compute-Parity.pdf",
+     "date": "2026-06-04"
+    },
+    {
      "title": "heise: TSMC chips in Huawei accelerators, citing TechInsights",
      "url": "https://www.heise.de/en/news/Mystery-surrounding-TSMC-chips-in-Huawei-accelerators-9996445.html",
      "date": "2024-10"
@@ -875,7 +890,7 @@
    ],
    "confidence": "low",
    "short_label": "TSMC CoWoS packaging",
-   "tip": "TSMC's chip-stacking method is the AI standard; China is blocked in practice and Huawei may use a copy."
+   "tip": "TSMC's chip-stacking method is the AI standard; China is blocked in practice, so Huawei uses Chinese packagers."
   },
   {
    "id": "supermicro-liaw-indictment",
