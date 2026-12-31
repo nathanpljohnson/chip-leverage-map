@@ -7,19 +7,20 @@
   --muted: #62656d;
   --edge: #d9dce2;
   --accent: #0066cc;
-  --water: #eaf0f5;
-  --land: #f9fafb;
-  --land-edge: #b6c1cc;
-  --blue: #145da8;
-  --ally: #5478a1;
-  --red: #a03e37;
-  --leak: #594c82;
+  --water: #9dbccd;
+  --deep: #6f98b0;
+  --land: #f0f3f2;
+  --land-edge: #a8b5ba;
+  --blue: #0a4080;
+  --ally: #1b4a7c;
+  --red: #8f231a;
+  --leak: #3f2873;
   --amber: #855509;
   --transit: #606b77;
-  --us-fill: #bcd5f0;
-  --ally-fill: #dce6f3;
-  --china-fill: #ebc2bd;
-  --partner-fill: #f3dfdc;
+  --us-fill: #7aa7d9;
+  --ally-fill: #b3cdea;
+  --china-fill: #dd8477;
+  --partner-fill: #edbfb5;
   --shadow: 0 6px 24px rgb(27 38 52 / .12);
   font: 100%/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
@@ -54,12 +55,14 @@ button:disabled { cursor: default; opacity: .5; }
 .head {
   align-items: center;
   background: var(--panel);
-  border-bottom: 1px solid var(--edge);
+  box-shadow: 0 2px 14px rgb(16 42 62 / .22);
   display: flex;
   flex-wrap: wrap;
   gap: .75rem 1.5rem;
   justify-content: space-between;
   padding: .9rem clamp(.75rem, 2.5vw, 2rem);
+  position: relative;
+  z-index: 3;
 }
 h1 { font-size: clamp(1.45rem, 3.3vw, 2rem); letter-spacing: -.045em; line-height: 1.08; }
 .snapshot { color: var(--muted); font-size: .82rem; margin-top: .24rem; }
@@ -103,12 +106,9 @@ h1 { font-size: clamp(1.45rem, 3.3vw, 2rem); letter-spacing: -.045em; line-heigh
 .tour p, .tour-meta { color: var(--muted); font-size: .84rem; }
 
 .workspace {
-  background: var(--water);
-  border: 1px solid var(--edge);
-  border-radius: 16px;
+  background: radial-gradient(ellipse 75% 85% at 58% 48%, #abc8d7, var(--water) 45%, var(--deep));
   flex: 1;
   isolation: isolate;
-  margin: clamp(.5rem, 1.7vw, 1.35rem);
   min-height: 300px;
   overflow: hidden;
   position: relative;
@@ -116,9 +116,13 @@ h1 { font-size: clamp(1.45rem, 3.3vw, 2rem); letter-spacing: -.045em; line-heigh
 #map { cursor: grab; display: block; height: 100%; inset: 0; position: absolute; touch-action: none; width: 100%; }
 #map:focus-visible { outline-offset: -3px; }
 #map:active { cursor: grabbing; }
-.sphere { fill: var(--water); }
-.graticule { fill: none; stroke: var(--land-edge); stroke-opacity: .25; stroke-width: .65; }
-.country { fill: var(--land); stroke: var(--land-edge); stroke-width: .65; }
+.sphere { fill: none; }
+.graticule { fill: none; stroke: #fff; stroke-opacity: .16; stroke-width: .65; }
+.coast path { fill: none; stroke: #d9eaf2; stroke-linejoin: round; }
+.coast .c3 { stroke-opacity: .13; stroke-width: 30px; }
+.coast .c2 { stroke-opacity: .22; stroke-width: 15px; }
+.coast .c1 { stroke: #3e6076; stroke-width: 2.2px; }
+.country { fill: var(--land); stroke: var(--land-edge); stroke-width: .6; }
 .country.g-us { fill: var(--us-fill); }
 .country.g-ally { fill: var(--ally-fill); }
 .country.g-china { fill: var(--china-fill); }
@@ -126,16 +130,16 @@ h1 { font-size: clamp(1.45rem, 3.3vw, 2rem); letter-spacing: -.045em; line-heigh
 .country.g-transit { fill: url(#hatch); }
 .country.clickable { cursor: pointer; }
 .country.clickable:hover, .country.clickable:focus-visible { outline: none; stroke: var(--ink); stroke-width: 1.5; }
-.label { fill: var(--ink); font-size: 12px; font-weight: 650; paint-order: stroke; pointer-events: none; stroke: var(--land); stroke-linejoin: round; stroke-width: 3px; }
+.label { fill: #1c2a33; font-size: 12px; font-weight: 650; paint-order: stroke; pointer-events: none; stroke: var(--land); stroke-linejoin: round; stroke-width: 3px; }
 .cores, .arrows, .endpoints, .line-labels, .vias { pointer-events: none; }
 .t-us, .k-blue { --route: var(--blue); }
 .t-ally { --route: var(--ally); }
 .t-cn, .k-red { --route: var(--red); }
 .k-leak { --route: var(--leak); }
-.cores path { fill: none; stroke: var(--route); stroke-linecap: round; stroke-width: var(--w, 1.5px); }
+.cores path { fill: none; stroke: var(--route); stroke-linecap: round; stroke-width: var(--w, 1.75px); }
 .cores .k-leak { stroke-dasharray: .1 calc(var(--w, 1.5px) * 2.1); }
-.arrows path { fill: var(--route); stroke: var(--water); stroke-width: .65; paint-order: stroke; }
-.endpoint { fill: var(--route, var(--ink)); stroke: var(--water); stroke-width: .65; }
+.arrows path { fill: var(--route); stroke: #fff; stroke-width: .65; paint-order: stroke; }
+.endpoint { fill: var(--route, var(--ink)); stroke: #fff; stroke-width: .65; }
 .via { fill: var(--transit); }
 .hits path { cursor: pointer; fill: none; pointer-events: stroke; stroke: transparent; stroke-width: 14; }
 .hits path:focus-visible { outline: none; stroke: var(--accent); stroke-opacity: .25; }
@@ -143,22 +147,29 @@ h1 { font-size: clamp(1.45rem, 3.3vw, 2rem); letter-spacing: -.045em; line-heigh
 .project:hover, .project:focus-visible { outline: none; stroke: var(--ink); stroke-width: 2.6; }
 .project.st-delayed, .project.st-announced { stroke-dasharray: 2 2; }
 .line-labels path, .type path { fill: none; stroke: var(--route); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.15; }
-.line-labels text { fill: var(--route, var(--blue)); font-size: 12px; font-weight: 650; paint-order: stroke; stroke: var(--water); stroke-linejoin: round; stroke-width: 4px; }
+.line-labels text { fill: var(--route, var(--blue)); font-size: 12px; font-weight: 650; paint-order: stroke; stroke: var(--land); stroke-linejoin: round; stroke-width: 4px; }
+.line-labels g[class*="k-"] text { stroke: none; }
+.line-labels rect { fill: #fff; stroke: var(--route); stroke-opacity: .5; }
+.line-labels line { stroke: var(--route); stroke-width: 1.25; }
 #map.has-focus .cores path:not(.focus), #map.has-focus .arrows path:not(.focus),
 #map.has-active .cores path:not(.on), #map.has-active .arrows path:not(.on),
 #map.has-focus .line-labels g:not(.focus), #map.has-active .line-labels g:not(.on) { opacity: .19; }
+#map.has-focus .cores path:not(.focus), #map.has-focus .arrows path:not(.focus) { opacity: .1; }
+#map.has-focus .line-labels g:not(.focus) { opacity: 0; }
 #map.has-active .cores path.on { opacity: 1; stroke-width: calc(var(--w, 1.5px) + 1.2px); }
 #map.has-active .arrows path.on { opacity: 1; }
 #map.hide-projects .project, #map.hide-projects .proj-label, #map:not(.zoomed-in) .zoom-only, #map.moving .line-labels { display: none; }
 #map.step-projects .project { r: 7.5; }
 
 .overlay { position: absolute; z-index: 2; }
+.legend summary, .zoom button { border-color: transparent; box-shadow: 0 2px 10px rgb(16 42 62 / .2); }
 .zoom { display: flex; flex-direction: column; gap: .3rem; right: .75rem; top: .75rem; }
 .zoom button { font-size: 1.18rem; height: 40px; justify-content: center; padding: 0; width: 40px; }
 .route-key {
   align-items: center;
   background: var(--panel);
-  border: 1px solid var(--edge);
+  border: 1px solid transparent;
+  box-shadow: 0 2px 10px rgb(16 42 62 / .2);
   border-radius: 8px;
   bottom: .75rem;
   color: var(--muted);
@@ -329,7 +340,6 @@ h1 { font-size: clamp(1.45rem, 3.3vw, 2rem); letter-spacing: -.045em; line-heigh
   .head { gap: .65rem; }
   .select { max-width: min(9rem, 100%); }
   .select select { text-overflow: ellipsis; }
-  .workspace { border-radius: 12px; }
   .drawer { bottom: .4rem; left: .4rem; max-height: 77%; max-width: none; right: .4rem; top: auto; width: auto; }
   .route-key { display: none; }
   .legend { bottom: .5rem; left: .5rem; }
