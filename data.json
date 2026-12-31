@@ -32,6 +32,11 @@
      "date": "2026-01-15"
     },
     {
+     "title": "Congressional Research Service: US export controls and China, advanced semiconductors (R48642)",
+     "url": "https://www.everycrsreport.com/reports/R48642.html",
+     "date": "2026-12-11"
+    },
+    {
      "title": "S. 6088, Export Controls Modernization Act of 2026 (bill text)",
      "url": "https://www.govinfo.gov/content/pkg/BILLS-119s6088es/xhtml/BILLS-119s6088es.html",
      "date": "2026-12-20"
@@ -49,11 +54,11 @@
    ],
    "confidence": "medium",
    "chokepoint": true,
-   "chokepoint_note": "Nvidia earned an estimated 80–90% of AI accelerator revenue in 2025; the same analysts project about 75% for 2026.",
+   "chokepoint_note": "Nvidia supplied an estimated 63% of the AI computing power sold or shipped worldwide in Q2 2026; Google was second at 25%.",
    "chokepoint_source": {
-    "title": "Silicon Analysts: Nvidia AI accelerator market share 2024–2026",
-    "url": "https://siliconanalysts.com/analysis/nvidia-ai-accelerator-market-share-2024-2026",
-    "date": "2026-02-21"
+    "title": "Epoch AI: AI chip market share by designer",
+    "url": "https://epoch.ai/graphs/ai-chip-market-share-by-designer",
+    "date": "2026-12-30"
    },
    "short_label": "Nvidia Blackwell chips",
    "tip": "Nvidia's newest, fastest AI chips cannot be sold to China, and Congress has voted to write that into law."
@@ -79,7 +84,7 @@
    "what_it_is": "The previous-generation Nvidia Hopper AI chip, still far more powerful than the downgraded chips China was allowed before.",
    "used_for": "Training large AI models.",
    "status": "restricted",
-   "status_detail": "Since January 2026 the US reviews H200 licenses case by case and caps China's volume at 50% of US shipments. A bill due to become law around January 1, 2027 would write that cap into law. Beijing limited purchases, demand faded, and Nvidia said in November 2026 that it no longer ships H200 to China and is not seeking licenses for a successor.",
+   "status_detail": "Since January 2026 the US reviews H200 licenses case by case and caps China's volume at 50% of US shipments. A bill due to become law around January 1, 2027 would write that cap into law. Beijing limited purchases, demand faded, and Nvidia said in November 2026 that it no longer ships H200 to China and is not seeking licenses for a successor. In December, Reuters reported that it had also paused several other chips it is allowed to sell there.",
    "evidence": "Nvidia sold $2.4 billion of Hopper-generation chips to China in the quarter ended October 25, 2026, and says it shipped only a fraction of the H200s its licenses allowed. It booked a $0.4 billion charge over nine months for excess H200 stock.",
    "contested": true,
    "contested_note": "Supporters say selling older chips keeps China hooked on US tech and funds the US government; critics say it hands China frontier-class training compute and Beijing is using it selectively to build domestic chips.",
@@ -105,9 +110,14 @@
      "date": "2026-12-20"
     },
     {
-     "title": "China allows limited Nvidia H200 shipments (Business Standard)",
-     "url": "https://www.business-standard.com/world-news/china-allows-limited-nvidia-h200-shipments-why-is-beijing-easing-curbs-126081900438_1.html",
-     "date": "2026-08-19"
+     "title": "Reuters via CNBC: Nvidia halts China shipments of several permitted chips",
+     "url": "https://www.cnbc.com/2026/12/15/nvidia-halts-china-shipments-of-ai-chips-that-comply-with-us-export-rules-sources-say.html",
+     "date": "2026-12-15"
+    },
+    {
+     "title": "Congressional Research Service: US export controls and China, advanced semiconductors (R48642)",
+     "url": "https://www.everycrsreport.com/reports/R48642.html",
+     "date": "2026-12-11"
     }
    ],
    "confidence": "high",
@@ -154,6 +164,11 @@
      "title": "Nvidia is in talks with Trump administration about new chip for China (PBS)",
      "url": "https://www.pbs.org/newshour/economy/nvidia-is-in-talks-with-trump-administration-about-new-chip-for-china-companys-ceo-says",
      "date": "2025-08-22"
+    },
+    {
+     "title": "Congressional Research Service: US export controls and China, advanced semiconductors (R48642)",
+     "url": "https://www.everycrsreport.com/reports/R48642.html",
+     "date": "2026-12-11"
     }
    ],
    "confidence": "medium",
@@ -187,7 +202,7 @@
    "sources": [
     {
      "title": "AMD Form 10-Q, quarter ended September 26, 2026",
-     "url": "https://www.sec.gov/Archives/edgar/data/0000002488/000000248826000191/amd-20260926.htm",
+     "url": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-26-000191/amd-20260926.htm",
      "date": "2026-11"
     },
     {
@@ -480,6 +495,11 @@
      "title": "ASML: statement on export control regulations",
      "url": "https://www.asml.com/en/news/press-releases/2023/statement-regarding-export-control-regulations-dutch-government",
      "date": "2023"
+    },
+    {
+     "title": "Congressional Research Service: US export controls and China, advanced semiconductors (R48642)",
+     "url": "https://www.everycrsreport.com/reports/R48642.html",
+     "date": "2026-12-11"
     }
    ],
    "confidence": "high",
@@ -828,8 +848,8 @@
    "what_it_is": "A way of stacking processor and memory chips together on one base; TSMC's version is the industry standard for AI chips.",
    "used_for": "Assembling top AI accelerators.",
    "status": "blocked",
-   "status_detail": "No rule names CoWoS, but US foundry rules from January 2025 and November 2026 also bind chip packagers, and TSMC has stopped advanced work for many Chinese designers. Huawei reportedly uses a Chinese copy of CoWoS-S.",
-   "evidence": "Analysts found Huawei's Ascend 910B packaging strongly based on TSMC's CoWoS-S.",
+   "status_detail": "No rule names CoWoS, but US foundry rules from January 2025 and November 2026 also bind chip packagers, and TSMC has stopped advanced work for many Chinese designers. The US also controls advanced packaging equipment sold anywhere in China. Analysts at TechInsights suspected a Chinese copy of CoWoS-S in one Huawei chip; no official source confirms it.",
+   "evidence": "In 2024, heise reported TechInsights' finding that the packaging of Huawei's Ascend 910B was strongly based on CoWoS-S.",
    "contested": false,
    "sources": [
     {
@@ -843,13 +863,19 @@
      "date": "2026-11-19"
     },
     {
-     "title": "Mystery surrounding TSMC chips in Huawei accelerators (heise)",
-     "url": "https://heise.de/-9996445"
+     "title": "Congressional Research Service: US export controls and China, advanced semiconductors (R48642)",
+     "url": "https://www.everycrsreport.com/reports/R48642.html",
+     "date": "2026-12-11"
+    },
+    {
+     "title": "heise: TSMC chips in Huawei accelerators, citing TechInsights",
+     "url": "https://www.heise.de/en/news/Mystery-surrounding-TSMC-chips-in-Huawei-accelerators-9996445.html",
+     "date": "2024-10"
     }
    ],
    "confidence": "low",
    "short_label": "TSMC CoWoS packaging",
-   "tip": "TSMC's chip-stacking method is the AI standard; China is blocked in practice and Huawei uses a copy."
+   "tip": "TSMC's chip-stacking method is the AI standard; China is blocked in practice and Huawei may use a copy."
   },
   {
    "id": "supermicro-liaw-indictment",
@@ -902,9 +928,9 @@
      "date": "2026-03"
     },
     {
-     "title": "US News/Reuters: Super Micro contractor pleads guilty",
-     "url": "https://money.usnews.com/investing/news/articles/2026-10-09/super-micro-contractor-pleads-guilty-in-scheme-to-divert-ai-servers-with-nvidia-chips-to-china",
-     "date": "2026-10-09"
+     "title": "Reuters via Yahoo: Super Micro contractor pleads guilty",
+     "url": "https://www.yahoo.com/news/articles/super-micro-contractor-pleads-guilty-020005368.html",
+     "date": "2026-10-10"
     },
     {
      "title": "CNBC: Super Micro co-founder indicted on Nvidia smuggling charges leaves board",
@@ -968,9 +994,9 @@
      "date": "2026-05-10"
     },
     {
-     "title": "The Standard HK: SiamAI denies exporting US AI servers to China",
-     "url": "https://www.thestandard.com.hk/china/article/331578/Thailands-SiamAI-denies-exporting-US-AI-servers-to-China",
-     "date": "2026-05-12"
+     "title": "Reuters via WHBL: SiamAI denies exporting US AI servers to China",
+     "url": "https://whbl.com/2026/05/09/thailands-siamai-denies-exporting-us-ai-servers-to-china/",
+     "date": "2026-05-09"
     }
    ],
    "confidence": "low",
@@ -1165,8 +1191,8 @@
    },
    "what_it_is": "Two China-born men allegedly worked with a Hong Kong logistics firm and a China-based AI company, peeling Nvidia labels off chips and applying a fake brand before shipping.",
    "used_for": "AI training",
-   "status": "leaking",
-   "status_detail": "PARTLY PROVEN (S.D. Tex.). Fanyue Gong pleaded guilty in May 2026 and was sentenced in August to time served. Benlin Yuan pleaded not guilty; a judge threw out some evidence and the government is appealing. Both shipments detailed in the case record were stopped in New Jersey; the route shown is the alleged one.",
+   "status": "partly-stopped",
+   "status_detail": "PARTLY PROVEN (S.D. Tex.). Fanyue Gong pleaded guilty in May 2026 and was sentenced in August to time served. Benlin Yuan pleaded not guilty; a judge threw out some evidence and the government is appealing. US agents detained two shipments in New Jersey: more than $30 million of hardware in May 2025 and 85 GPUs that June. The complaint also alleges that earlier mislabeled exports went through Canada to Hong Kong. The route shown is the alleged one.",
    "evidence": "Prosecutors say chips were relabeled 'SANDKYAN', a fake brand.",
    "proof": "charged",
    "contested": false,
@@ -1175,6 +1201,11 @@
      "title": "DOJ: US authorities shut down major China-linked smuggling network",
      "url": "https://www.justice.gov/opa/pr/us-authorities-shut-down-major-china-linked-ai-tech-smuggling-network",
      "date": "2025-12-09"
+    },
+    {
+     "title": "US criminal complaint, US v. Yuan (S.D. Tex.)",
+     "url": "https://www.justice.gov/usao-sdtx/media/1420066/dl?inline=",
+     "date": "2025-11-28"
     },
     {
      "title": "Scrutica: case file, US v. Yuan and Gong",
@@ -1189,7 +1220,7 @@
    ],
    "confidence": "medium",
    "short_label": "Hong Kong relabel ring",
-   "tip": "One guilty plea, one denial: relabeled Nvidia chips allegedly bound for China; two shipments were stopped."
+   "tip": "One guilty plea, one denial: two shipments of relabeled Nvidia chips were stopped; earlier ones allegedly got out."
   },
   {
    "id": "tampa-janford-a100",
@@ -1396,6 +1427,11 @@
      "title": "BIS: $300 million Seagate penalty",
      "url": "https://www.bis.gov/press-release/bis-imposes-300-million-penalty-against-seagate-technology-llc-related-shipments-huawei",
      "date": "2023-04-19"
+    },
+    {
+     "title": "Congressional Research Service: US export controls and China, advanced semiconductors (R48642)",
+     "url": "https://www.everycrsreport.com/reports/R48642.html",
+     "date": "2026-12-11"
     }
    ],
    "confidence": "medium",
@@ -1462,6 +1498,11 @@
      "title": "Tom's Hardware: INF Tech's access to 2,300 GPUs in Indonesia",
      "url": "https://www.tomshardware.com/tech-industry/artificial-intelligence/chinese-ai-startup-gets-access-to-2-300-banned-blackwell-gpus-by-exploiting-cloud-loophole-rents-compute-from-indonesian-firm-with-32-nvidia-gb200-server-racks",
      "date": "2025-11-14"
+    },
+    {
+     "title": "Congressional Research Service: US export controls and China, advanced semiconductors (R48642)",
+     "url": "https://www.everycrsreport.com/reports/R48642.html",
+     "date": "2026-12-11"
     }
    ],
    "confidence": "high",
@@ -1544,6 +1585,11 @@
      "title": "Fortune: how Megaspeed moved Nvidia chips",
      "url": "https://fortune.com/2026/11/11/megaspeed-nvidia-chips-china-singapore-malaysia/",
      "date": "2026-11-11"
+    },
+    {
+     "title": "Congressional Research Service: US export controls and China, advanced semiconductors (R48642)",
+     "url": "https://www.everycrsreport.com/reports/R48642.html",
+     "date": "2026-12-11"
     }
    ],
    "confidence": "high",
@@ -1737,6 +1783,11 @@
      "date": "2024-08"
     },
     {
+     "title": "Taipei Times/Bloomberg: record chip tool imports, Chinese customs data",
+     "url": "https://www.taipeitimes.com/News/biz/archives/2024/08/23/2003822623",
+     "date": "2024-08-23"
+    },
+    {
      "title": "Tom's Hardware: China's chip imports boom as it stockpiles",
      "url": "https://www.tomshardware.com/tech-industry/chinas-chip-imports-boom-as-the-country-stockpiles-before-anticipated-new-sanctions-struggles-to-become-self-sufficient",
      "date": "2024"
@@ -1917,7 +1968,7 @@
    "used_for": "Magnets for cooling fans, hard drives, motors, defense systems.",
    "status": "restricted",
    "status_detail": "China's April 2025 license rules on seven rare earths remain in force. The wider October 2025 rules, covering five more rare earths and foreign goods with traces of Chinese material, are suspended until January 10, 2027. In late December the two sides agreed to extend their truce to July 10, 2027, but no formal notice moving this date was found. Reuters reported that China is weighing a broad rare earth export ban in response to the US chip bill.",
-   "evidence": "IEA: China refined 91% of the world's magnet rare earths in 2024.",
+   "evidence": "IEA: China refined 91% of the world's magnet rare earths in 2024 and about 84% in 2025.",
    "contested": false,
    "sources": [
     {
@@ -1954,11 +2005,16 @@
      "title": "Yahoo Finance/Investing.com: China weighs rare earth export ban",
      "url": "https://finance.yahoo.com/economy/policy/articles/china-weighs-rare-earth-export-092512309.html",
      "date": "2026-12-23"
+    },
+    {
+     "title": "Bank of Finland (BOFIT): IEA critical minerals outlook, China's shares",
+     "url": "https://www.bofit.fi/en/monitoring/weekly/2026/vw202632_2/",
+     "date": "2026-08"
     }
    ],
    "confidence": "high",
    "chokepoint": true,
-   "chokepoint_note": "China refines about 91% of the world's magnet rare earths.",
+   "chokepoint_note": "China refined about 84% of the world's magnet rare earths in 2025, down from 91% in 2024.",
    "short_label": "Heavy rare earths",
    "tip": "Metals that keep magnets working at high heat; China's April 2025 license rules remain in force."
   },
@@ -2041,7 +2097,7 @@
    "used_for": "Batteries for data center backup power and EVs.",
    "status": "restricted",
    "status_detail": "Graphite needs a Chinese export license. Stricter checks on shipments to the US are suspended until January 27, 2027, and October 2025 controls on graphite anode material until January 10, 2027. In late December the two sides agreed to extend their truce to July 10, 2027, but no formal notice moving this date was found.",
-   "evidence": "China mined about 82% of the world's natural graphite in 2025 (USGS) and makes over 90% of battery-grade graphite (IEA).",
+   "evidence": "China mined about 82% of the world's natural graphite in 2025 (USGS) and refines about 94% of battery-grade graphite (IEA).",
    "contested": false,
    "sources": [
     {
@@ -2068,6 +2124,11 @@
      "title": "China Commerce Ministry: truce extended to July 10, 2027 (Chinese)",
      "url": "https://www.mofcom.gov.cn/xwfbzt/2026/swbzklxxwfbh2026n12y24r/index.html",
      "date": "2026-12-24"
+    },
+    {
+     "title": "Bank of Finland (BOFIT): IEA critical minerals outlook, China's shares",
+     "url": "https://www.bofit.fi/en/monitoring/weekly/2026/vw202632_2/",
+     "date": "2026-08"
     }
    ],
    "confidence": "high",
@@ -2120,6 +2181,11 @@
      "title": "China Commerce Ministry: truce extended to July 10, 2027 (Chinese)",
      "url": "https://www.mofcom.gov.cn/xwfbzt/2026/swbzklxxwfbh2026n12y24r/index.html",
      "date": "2026-12-24"
+    },
+    {
+     "title": "Electrek: IEA Global EV Outlook 2026, China's battery share",
+     "url": "https://electrek.co/2026/05/19/iea-global-ev-sales-headed-for-another-record-year-despite-the-slowdown/",
+     "date": "2026-05-19"
     }
    ],
    "confidence": "high",
@@ -2282,15 +2348,20 @@
    "what_it_is": "Ore from Myanmar rebel-held mines that Chinese plants turn into magnet metals.",
    "used_for": "Feedstock for heavy rare earths in magnets.",
    "status": "dependency",
-   "status_detail": "Flows are disrupted by fighting in Kachin. Reuters reports China threatened to halt purchases from KIA areas.",
-   "evidence": "Over 28,000 tonnes of rare earths went from Myanmar to China in January–September 2025, down more than 10,000 from a year earlier (ISP-Myanmar).",
+   "status_detail": "Flows are disrupted by fighting in Kachin. In July 2025 Reuters reported that China had threatened to stop buying ore from areas held by the rebel Kachin Independence Army (KIA).",
+   "evidence": "USGS: Myanmar exported 27,000 tonnes of rare earths to China in 2024 and was the world's fourth-largest producer. ISP-Myanmar counted over 28,000 tonnes in January–September 2025, down more than 10,000 from a year earlier.",
    "contested": false,
    "partner_flow": true,
    "sources": [
     {
-     "title": "Reuters via Republic of Mining: Myanmar rebels disrupt China rare earth trade",
-     "url": "https://republicofmining.com/2025/03/28/insight-myanmar-rebels-disrupt-china-rare-earth-trade-sparking-regional-scramble-by-devjyot-ghoshal-poppy-mcpherson-amy-lv-and-neha-arora-reuters-march-27-2025",
-     "date": "2025-03-27"
+     "title": "USGS: the mineral industry of Burma (Myanmar), 2024",
+     "url": "https://www.usgs.gov/centers/national-minerals-information-center/burma",
+     "date": "2026"
+    },
+    {
+     "title": "Reuters via Mining.com: China's ultimatum to Myanmar rebels",
+     "url": "https://www.mining.com/web/china-risks-global-heavy-rare-earth-supply-to-stop-myanmar-rebel-victory/",
+     "date": "2025-07-09"
     },
     {
      "title": "ISP-Myanmar: Conflict Economy of Myanmar Rare Earth",
@@ -2370,6 +2441,11 @@
     {
      "title": "TSMC: Q3 2026 earnings call transcript",
      "url": "https://investor.tsmc.com/english/encrypt/files/encrypt_file/reports/2026-10/eba4fac72873bf546b669bd2b5d973df5c93215d/TSMC%203Q26%20Transcript.pdf",
+     "date": "2026-10-15"
+    },
+    {
+     "title": "TSMC Q3 2026 earnings call transcript (Motley Fool copy)",
+     "url": "https://www.fool.com/earnings/call-transcripts/2026/10/15/tsmc-tsm-q3-2026-earnings-call-transcript/",
      "date": "2026-10-15"
     },
     {
@@ -2560,6 +2636,11 @@
      "date": "2026-11-05"
     },
     {
+     "title": "Apple: $500 million commitment to MP Materials",
+     "url": "https://www.apple.com/newsroom/2025/07/apple-expands-us-supply-chain-with-500-million-usd-commitment/",
+     "date": "2025-07-15"
+    },
+    {
      "title": "Apple, MP Materials announce $500 million deal to expand US rare-earth supply chain",
      "url": "https://www.businesswire.com/news/home/20251118096805/en",
      "date": "2025-11-18"
@@ -2587,6 +2668,11 @@
      "title": "War Department: $100 million follow-on investment in Atalco",
      "url": "https://www.war.gov/News/Releases/Release/Article/4585310/department-of-war-announces-a-100-million-follow-on-equity-investment-in-atalco/",
      "date": "2026"
+    },
+    {
+     "title": "Reuters via Kitco: Atalco raises another $350 million",
+     "url": "https://www.kitco.com/news/off-the-wire/2026-08-31/us-alumina-producer-atalco-raises-another-350-million-gramercy",
+     "date": "2026-08-31"
     }
    ]
   },

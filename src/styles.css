@@ -10,16 +10,13 @@
   --water: #a6d3e4;
   --land: #e4e8cb;
   --land-edge: #c4caa6;
-  --blue: #006fe0;
-  --ally: #006fe0;
-  --red: #ff383c;
-  --leak: #cb30e0;
+  --blue: #0060d0;
+  --ally: #00757f;
+  --red: #e0182d;
+  --leak: #b620cc;
   --plant: #ff8d28;
   --amber: #a16a00;
-  --place: #6b3f62;
-  --us-name: #0059c2;
-  --china-name: #c4122a;
-  --transit-name: #98209f;
+  --place: #48484a;
   --glass: rgb(255 255 255 / .74);
   --glass-edge: inset 0 0 0 .5px rgb(255 255 255 / .75), 0 0 0 .5px rgb(0 0 0 / .1);
   --float: var(--glass-edge), 0 4px 18px rgb(0 0 0 / .13);
@@ -106,13 +103,20 @@ h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.012em; line-height:
 .country.clickable { cursor: pointer; }
 .country.clickable:hover, .country.clickable:focus-visible { filter: brightness(.95) saturate(1.2); outline: none; }
 .country.clickable:focus-visible { stroke: var(--action); stroke-width: 2; }
+.sides, .relief { pointer-events: none; }
+.sides path { fill: none; stroke: var(--side); stroke-linejoin: round; stroke-width: 1.3; }
+.sides .g-us { --side: var(--blue); }
+.sides .g-ally { --side: var(--ally); }
+.sides :is(.g-china, .g-partner) { --side: var(--red); }
+.sides .g-transit { --side: var(--leak); }
 .label, .sea { font-size: 12.5px; pointer-events: none; }
-.label.g-us, .label.g-ally, .name.us { --name: var(--us-name); }
-.label.g-china, .label.g-partner, .name.china { --name: var(--china-name); }
-.label.g-transit, .name.transit { --name: var(--transit-name); }
-.label { fill: var(--name, var(--place)); font-weight: 600; letter-spacing: .02em; paint-order: stroke; stroke: rgb(255 255 255 / .92); stroke-linejoin: round; stroke-width: 3px; }
+.name.us { --side: var(--blue); }
+.name.ally { --side: var(--ally); }
+.name.china { --side: var(--red); }
+.name.transit { --side: var(--leak); }
+.label { fill: var(--place); font-weight: 600; letter-spacing: .02em; paint-order: stroke; stroke: rgb(255 255 255 / .92); stroke-linejoin: round; stroke-width: 3px; }
 .sea { fill: #34708c; font-style: italic; font-weight: 500; letter-spacing: .05em; }
-.sea.land { fill: #8a4f80; font-style: normal; font-weight: 600; letter-spacing: .34em; paint-order: stroke; stroke: rgb(255 255 255 / .75); stroke-width: 2px; }
+.sea.land { fill: #6b6b70; font-style: normal; font-weight: 600; letter-spacing: .34em; paint-order: stroke; stroke: rgb(255 255 255 / .75); stroke-width: 2px; }
 .has-lanes .sea, .has-focus .sea { display: none; }
 
 .casings, .cores, .trunks, .arrows, .endpoints, .line-labels, .vias { pointer-events: none; }
@@ -140,7 +144,7 @@ h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.012em; line-height:
 .line-labels rect { fill: #fff; }
 .line-labels g[class*="k-"] { filter: drop-shadow(0 1px 2.5px rgb(0 0 0 / .22)); }
 .line-labels circle { fill: var(--route); }
-.line-labels path { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.35; }
+.line-labels path { fill: #fff; }
 .line-labels line { stroke: var(--route); stroke-width: 1.5; }
 .line-labels text { fill: var(--ink); font-size: 12px; font-weight: 600; letter-spacing: -.01em; }
 .line-labels .proj-label text { fill: #9a4300; paint-order: stroke; stroke: rgb(255 255 255 / .92); stroke-linejoin: round; stroke-width: 3px; }
@@ -191,9 +195,11 @@ h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.012em; line-height:
 .sw.cn { --route: var(--red); }
 .sw.leak { background: radial-gradient(circle, var(--leak) 1.4px, transparent 1.8px) 0 0 / 5px 4px; border-radius: 0; height: 4px; }
 .sw.thick { background: #8e8e93; height: 6px; border-radius: 3px; }
-.pin { background: var(--plant); border: 1.5px solid #fff; border-radius: 50%; box-shadow: 0 0 0 .5px rgb(0 0 0 / .15); flex: none; height: 13px; margin: 0 3.5px; width: 13px; }
-.name { color: var(--name); flex: none; font-size: .9375rem; font-weight: 700; text-align: center; width: 20px; }
+.pin { background: var(--plant) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-7 -7 14 14'%3E%3Cpath fill='%23fff' d='M-2.96 3.2Q-3.6 3.2 -3.6 2.56L-3.6 -0.24Q-3.6 -0.72 -3.18 -0.48L-1.34 0.56Q-1.2 0.64 -1.2 0.48L-1.2 -0.24Q-1.2 -0.72 -0.78 -0.48L1.06 0.56Q1.2 0.64 1.21 0.48L1.41 -2.72Q1.44 -3.2 1.92 -3.2L2.88 -3.2Q3.36 -3.2 3.38 -2.72L3.58 2.56Q3.6 3.2 2.96 3.2Z'/%3E%3C/svg%3E") center / 100%; border-radius: 50%; flex: none; height: 18px; margin: 0 1px; width: 18px; }
+.name { background: var(--land); border: 1.5px solid var(--side); border-radius: 5px; flex: none; height: 14px; width: 20px; }
 .star-txt { color: var(--amber); }
+.star { fill: currentColor; height: 1em; vertical-align: -.1em; width: 1em; }
+.choke .star { margin-right: .3em; }
 .legend .star-txt, .key-via { flex: none; text-align: center; width: 20px; }
 .key-via { color: var(--ink); }
 .key-via.stop { color: var(--leak); }
@@ -221,7 +227,8 @@ h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.012em; line-height:
 .panel h2 { font-size: 1.375rem; font-weight: 700; letter-spacing: -.012em; line-height: 1.2; margin: .1rem 2.6rem .35rem 0; overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 2.7rem .6rem 0; }
 .chip { background: var(--fill); border-radius: 980px; color: #48484a; font-size: .75rem; font-weight: 500; padding: .16rem .6rem; }
-.chip.us, .chip.ally { background: rgb(0 113 227 / .11); color: #0058b0; }
+.chip.us { background: rgb(0 113 227 / .11); color: #0058b0; }
+.chip.ally { background: rgb(0 117 127 / .13); color: #005b63; }
 .chip.leak { background: rgb(203 48 224 / .12); color: #8f1c9e; }
 .chip.cn { background: rgb(233 21 45 / .1); color: #b80d20; }
 .chip.warn, .chip.choke { background: rgb(255 204 0 / .24); color: #714a00; }
@@ -236,7 +243,7 @@ h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.012em; line-height:
 .panel dd { font-size: .9375rem; line-height: 1.42; margin: .1rem 0 0; overflow-wrap: anywhere; }
 .panel ol { display: grid; gap: .45rem; list-style: none; margin: .2rem 0 0; padding: 0; }
 .date { font-size: .8125rem; }
-.type svg { fill: none; height: 15px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.2; width: 15px; }
+.type svg { fill: currentColor; height: 17px; width: 17px; }
 .panel .btn { background: var(--fill); box-shadow: none; color: var(--accent); height: auto; margin-top: 1rem; min-height: 38px; white-space: normal; width: 100%; }
 .rows li { position: relative; }
 .rowbtn { align-items: center; background: transparent; border: 0; display: flex; font-size: .9375rem; gap: .6rem; line-height: 1.3; min-height: 44px; padding: .55rem .95rem; text-align: left; width: 100%; }

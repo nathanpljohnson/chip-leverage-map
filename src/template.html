@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Explore how the US, its allies, and China depend on each other across the AI chip supply chain.">
 <title>Chip Leverage Map</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%233b9bff'/%3E%3Cstop offset='1' stop-color='%230060d0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M24 11v8M32 11v8M40 11v8M24 45v8M32 45v8M40 45v8M11 24h8M11 32h8M11 40h8M45 24h8M45 32h8M45 40h8' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='18' y='18' width='28' height='28' rx='6' fill='%23fff'/%3E%3Cpath d='M25 32h11M32 27l5 5-5 5' fill='none' stroke='%230060d0' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 /*__STYLES__*/
 </style>
@@ -46,6 +47,8 @@
   <g class="viewport">
   <g class="coast"><path class="c1"></path></g>
   <g class="countries"></g>
+  <image class="relief" preserveAspectRatio="none" href="/*__RELIEF__*/"></image>
+  <g class="sides"></g>
   <g class="seas"></g>
   <g class="trunks"></g>
   <g class="casings"></g>
@@ -63,24 +66,25 @@
 <noscript><p class="map-status">Enable JavaScript to explore the map.</p></noscript>
 <aside class="overlay legend" aria-label="Legend">
   <details id="legend-details">
-    <summary><span class="key-short">Legend</span><span class="key-item"><span class="sw us"></span>US and allies → China</span><span class="key-item"><span class="sw cn"></span>China → US</span><span class="key-item"><span class="sw leak"></span>Export-control bypass</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></summary>
+    <summary><span class="key-short">Legend</span><span class="key-item"><span class="sw us"></span>US → China</span><span class="key-item"><span class="sw ally"></span>US allies → China</span><span class="key-item"><span class="sw cn"></span>China → US</span><span class="key-item"><span class="sw leak"></span>Export-control bypass</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></summary>
     <div class="legend-body">
       <h2>Routes and projects</h2>
       <ul>
-        <li><button class="ltoggle" data-f="blue" aria-pressed="true"><span class="sws"><span class="sw us"></span></span><span>US and allies → China</span><span class="n"></span></button></li>
+        <li><button class="ltoggle" data-f="blue" aria-pressed="true"><span class="sws"><span class="sw us"></span><span class="sw ally"></span></span><span>US and allies → China</span><span class="n"></span></button></li>
         <li><button class="ltoggle" data-f="red" aria-pressed="true"><span class="sws"><span class="sw cn"></span></span><span>China → US</span><span class="n"></span></button></li>
         <li><button class="ltoggle" data-f="leak" aria-pressed="true"><span class="sws"><span class="sw leak"></span></span><span>Reported export-control bypasses</span><span class="n"></span></button></li>
         <li><button class="ltoggle" data-f="projects" aria-pressed="true"><span class="sws"><span class="pin"></span></span><span>New US plant or mine</span><span class="n"></span></button></li>
         <li class="static"><span class="sws"><span class="sw thick"></span></span><span>Thicker line: more items</span></li>
-        <li class="static"><span class="star-txt">★</span><span>Chokepoint: one country or company makes most of it</span></li>
+        <li class="static"><span class="star-txt"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.38 3.68Q12 2.2 12.62 3.68L14.53 8.24Q14.76 8.8 15.36 8.85L20.3 9.25Q21.89 9.39 20.68 10.43L16.92 13.66Q16.47 14.05 16.61 14.64L17.75 19.46Q18.11 21.01 16.75 20.18L12.51 17.61Q12 17.3 11.49 17.61L7.25 20.18Q5.89 21.01 6.25 19.46L7.39 14.64Q7.53 14.05 7.08 13.66L3.32 10.43Q2.11 9.39 3.7 9.25L8.64 8.85Q9.24 8.8 9.47 8.24Z"/></svg></span><span>Chokepoint: one country or company makes most of it</span></li>
         <li class="static"><span class="key-via" aria-hidden="true">●</span><span>Route endpoint</span></li>
         <li class="static"><span class="key-via stop" aria-hidden="true">●</span><span>Transit stop</span></li>
       </ul>
-      <h2>Country names</h2>
+      <h2>Countries</h2>
       <div class="cols">
-        <span class="legend-item"><span class="name us">A</span> US and allies</span>
-        <span class="legend-item"><span class="name china">A</span> China and partners</span>
-        <span class="legend-item"><span class="name transit">A</span> Transit hubs</span>
+        <span class="legend-item"><span class="name us"></span> United States</span>
+        <span class="legend-item"><span class="name china"></span> China and partners</span>
+        <span class="legend-item"><span class="name ally"></span> US allies</span>
+        <span class="legend-item"><span class="name transit"></span> Transit hubs</span>
       </div>
       </div>
   </details>

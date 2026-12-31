@@ -8,20 +8,25 @@
   const ISO_NUM = { USA: "840", NLD: "528", JPN: "392", TWN: "158", DEU: "276", CHN: "156", SGP: "702", MYS: "458", THA: "764", HKG: "344", KOR: "410", IDN: "360", RUS: "643", MMR: "104", COD: "180" };
   const NAME_NUM = { "United States": "840", "Netherlands": "528", "Japan": "392", "Taiwan": "158", "Germany": "276", "China": "156", "Singapore": "702", "Malaysia": "458", "Thailand": "764", "China (Hong Kong)": "344", "Hong Kong": "344", "South Korea": "410", "Indonesia": "360", "Myanmar": "104", "DR Congo": "180", "Russia": "643" };
   const GROUP_LABEL = { us: "United States", ally: "US ally", china: "China", partner: "China's partner", transit: "Transit hub" };
-  const STATUS_LABEL = { blocked: "Blocked", restricted: "Restricted", allowed: "Allowed", leaking: "Leaking", dependency: "Dependency" };
+  const STATUS_LABEL = { blocked: "Blocked", restricted: "Restricted", allowed: "Allowed", leaking: "Leaking", "partly-stopped": "Partly stopped", dependency: "Dependency" };
   const LEV_LABEL = { us: "US leverage", ally: "Allied leverage", china: "China's leverage" };
   const KIND_LABEL = { blue: "US and allies to China", red: "China to US", leak: "Export-control bypasses" };
   const CAT_LABEL = { "ai-chips": "AI chips", "chipmaking-tools": "Chipmaking tools", software: "Software", memory: "Memory", fabrication: "Chipmaking", materials: "Materials", minerals: "Minerals", "datacenter-hardware": "Data center hardware", "compute-access": "Computing access" };
   const CAT_GROUP = { "ai-chips": "chips", "datacenter-hardware": "chips", "chipmaking-tools": "making", fabrication: "making", materials: "making", memory: "memory", minerals: "minerals", software: "software", "compute-access": "software" };
   const CATG_LABEL = { chips: "Chips & data center gear", making: "Chipmaking & tools", memory: "Memory", minerals: "Minerals", software: "Software & cloud" };
   const ICON = {
-    chips: "M3.7 3.7h4.6v4.6H3.7z M4.9 1.6v2 M7.1 1.6v2 M4.9 8.4v2 M7.1 8.4v2 M1.6 4.9h2 M1.6 7.1h2 M8.4 4.9h2 M8.4 7.1h2",
-    making: "M6 3.7a2.3 2.3 0 1 0 .01 0z M6 1.5v2 M6 8.5v2 M1.5 6h2 M8.5 6h2 M2.8 2.8l1.4 1.4 M7.8 7.8l1.4 1.4 M9.2 2.8L7.8 4.2 M4.2 7.8L2.8 9.2",
-    memory: "M1.8 2.6h8.4v2.6H1.8z M1.8 6.8h8.4v2.6H1.8z",
-    minerals: "M3.7 2.2h4.6l2.1 2.7L6 10.2L1.6 4.9z M1.6 4.9h8.8",
-    software: "M4 3.3L1.4 6L4 8.7 M8 3.3L10.6 6L8 8.7"
+    chips: "M8.2 5H15.8A3.2 3.2 0 0 1 19 8.2V15.8A3.2 3.2 0 0 1 15.8 19H8.2A3.2 3.2 0 0 1 5 15.8V8.2A3.2 3.2 0 0 1 8.2 5ZM9.5 3L9.5 7A0.9 0.9 0 0 1 7.7 7L7.7 3A0.9 0.9 0 0 1 9.5 3ZM9.5 17L9.5 21A0.9 0.9 0 0 1 7.7 21L7.7 17A0.9 0.9 0 0 1 9.5 17ZM3 7.7L7 7.7A0.9 0.9 0 0 1 7 9.5L3 9.5A0.9 0.9 0 0 1 3 7.7ZM17 7.7L21 7.7A0.9 0.9 0 0 1 21 9.5L17 9.5A0.9 0.9 0 0 1 17 7.7ZM12.9 3L12.9 7A0.9 0.9 0 0 1 11.1 7L11.1 3A0.9 0.9 0 0 1 12.9 3ZM12.9 17L12.9 21A0.9 0.9 0 0 1 11.1 21L11.1 17A0.9 0.9 0 0 1 12.9 17ZM3 11.1L7 11.1A0.9 0.9 0 0 1 7 12.9L3 12.9A0.9 0.9 0 0 1 3 11.1ZM17 11.1L21 11.1A0.9 0.9 0 0 1 21 12.9L17 12.9A0.9 0.9 0 0 1 17 11.1ZM16.3 3L16.3 7A0.9 0.9 0 0 1 14.5 7L14.5 3A0.9 0.9 0 0 1 16.3 3ZM16.3 17L16.3 21A0.9 0.9 0 0 1 14.5 21L14.5 17A0.9 0.9 0 0 1 16.3 17ZM3 14.5L7 14.5A0.9 0.9 0 0 1 7 16.3L3 16.3A0.9 0.9 0 0 1 3 14.5ZM17 14.5L21 14.5A0.9 0.9 0 0 1 21 16.3L17 16.3A0.9 0.9 0 0 1 17 14.5ZM10.4 9A1.4 1.4 0 0 0 9 10.4V13.6A1.4 1.4 0 0 0 10.4 15H13.6A1.4 1.4 0 0 0 15 13.6V10.4A1.4 1.4 0 0 0 13.6 9Z",
+    making: "M9.18 5.14Q10.19 4.72 10.29 3.63L10.31 3.42Q10.44 2.12 11.74 2.12L12.26 2.12Q13.56 2.12 13.69 3.42L13.71 3.63Q13.81 4.72 14.82 5.14L14.85 5.15Q15.87 5.57 16.72 4.87L16.87 4.74Q17.88 3.91 18.8 4.83L19.17 5.2Q20.09 6.12 19.26 7.13L19.13 7.28Q18.43 8.13 18.85 9.15L18.86 9.18Q19.28 10.19 20.37 10.29L20.58 10.31Q21.88 10.44 21.88 11.74L21.88 12.26Q21.88 13.56 20.58 13.69L20.37 13.71Q19.28 13.81 18.86 14.82L18.85 14.85Q18.43 15.87 19.13 16.72L19.26 16.87Q20.09 17.88 19.17 18.8L18.8 19.17Q17.88 20.09 16.87 19.26L16.72 19.13Q15.87 18.43 14.85 18.85L14.82 18.86Q13.81 19.28 13.71 20.37L13.69 20.58Q13.56 21.88 12.26 21.88L11.74 21.88Q10.44 21.88 10.31 20.58L10.29 20.37Q10.19 19.28 9.18 18.86L9.15 18.85Q8.13 18.43 7.28 19.13L7.13 19.26Q6.12 20.09 5.2 19.17L4.83 18.8Q3.91 17.88 4.74 16.87L4.87 16.72Q5.57 15.87 5.15 14.85L5.14 14.82Q4.72 13.81 3.63 13.71L3.42 13.69Q2.12 13.56 2.12 12.26L2.12 11.74Q2.12 10.44 3.42 10.31L3.63 10.29Q4.72 10.19 5.14 9.18L5.15 9.15Q5.57 8.13 4.87 7.28L4.74 7.13Q3.91 6.12 4.83 5.2L5.2 4.83Q6.12 3.91 7.13 4.74L7.28 4.87Q8.13 5.57 9.15 5.15ZM8.7 12A3.3 3.3 0 1 0 15.3 12A3.3 3.3 0 1 0 8.7 12Z",
+    memory: "M4.4 6H19.6A2.4 2.4 0 0 1 22 8.4V13.2A2.4 2.4 0 0 1 19.6 15.6H4.4A2.4 2.4 0 0 1 2 13.2V8.4A2.4 2.4 0 0 1 4.4 6ZM5.9 8.6A0.8 0.8 0 0 0 5.1 9.4V12A0.8 0.8 0 0 0 5.9 12.8H7.5A0.8 0.8 0 0 0 8.3 12V9.4A0.8 0.8 0 0 0 7.5 8.6ZM11.2 8.6A0.8 0.8 0 0 0 10.4 9.4V12A0.8 0.8 0 0 0 11.2 12.8H12.8A0.8 0.8 0 0 0 13.6 12V9.4A0.8 0.8 0 0 0 12.8 8.6ZM16.5 8.6A0.8 0.8 0 0 0 15.7 9.4V12A0.8 0.8 0 0 0 16.5 12.8H18.1A0.8 0.8 0 0 0 18.9 12V9.4A0.8 0.8 0 0 0 18.1 8.6ZM5.95 15L5.95 18.2A0.95 0.95 0 0 1 4.05 18.2L4.05 15A0.95 0.95 0 0 1 5.95 15ZM9.45 15L9.45 18.2A0.95 0.95 0 0 1 7.55 18.2L7.55 15A0.95 0.95 0 0 1 9.45 15ZM12.95 15L12.95 18.2A0.95 0.95 0 0 1 11.05 18.2L11.05 15A0.95 0.95 0 0 1 12.95 15ZM16.45 15L16.45 18.2A0.95 0.95 0 0 1 14.55 18.2L14.55 15A0.95 0.95 0 0 1 16.45 15ZM19.95 15L19.95 18.2A0.95 0.95 0 0 1 18.05 18.2L18.05 15A0.95 0.95 0 0 1 19.95 15Z",
+    minerals: "M7.77 6.34Q8.8 4.4 9.92 6.3L13.1 11.68Q13.4 12.2 13.74 11.7L14.93 9.97Q16 8.4 17.03 9.99L22.2 17.95Q23.4 19.8 21.2 19.8L2.8 19.8Q0.6 19.8 1.63 17.86Z",
+    software: "M8.08 8.01L3.68 12.81A1.2 1.2 0 0 1 1.92 11.19L6.32 6.39A1.2 1.2 0 0 1 8.08 8.01ZM3.68 11.19L8.08 15.99A1.2 1.2 0 0 1 6.32 17.61L1.92 12.81A1.2 1.2 0 0 1 3.68 11.19ZM17.68 6.39L22.08 11.19A1.2 1.2 0 0 1 20.32 12.81L15.92 8.01A1.2 1.2 0 0 1 17.68 6.39ZM22.08 12.81L17.68 17.61A1.2 1.2 0 0 1 15.92 15.99L20.32 11.19A1.2 1.2 0 0 1 22.08 12.81ZM14.77 5.47L11.37 19.07A1.1 1.1 0 0 1 9.23 18.53L12.63 4.93A1.1 1.1 0 0 1 14.77 5.47Z",
+    magnet: "M4 9.2H8.8V13A3.2 3.2 0 0 0 15.2 13V9.2H20V13A8 8 0 0 1 4 13ZM5 3H7.8A1 1 0 0 1 8.8 4V6.4A1 1 0 0 1 7.8 7.4H5A1 1 0 0 1 4 6.4V4A1 1 0 0 1 5 3ZM16.2 3H19A1 1 0 0 1 20 4V6.4A1 1 0 0 1 19 7.4H16.2A1 1 0 0 1 15.2 6.4V4A1 1 0 0 1 16.2 3Z",
+    battery: "M4.7 6.3H16.9A3.2 3.2 0 0 1 20.1 9.5V14.5A3.2 3.2 0 0 1 16.9 17.7H4.7A3.2 3.2 0 0 1 1.5 14.5V9.5A3.2 3.2 0 0 1 4.7 6.3ZM21.85 9.8H21.95A0.85 0.85 0 0 1 22.8 10.65V13.35A0.85 0.85 0 0 1 21.95 14.2H21.85A0.85 0.85 0 0 1 21 13.35V10.65A0.85 0.85 0 0 1 21.85 9.8ZM12.28 8.33Q12.4 8 12.15 8.24L7.65 12.66Q7.4 12.9 7.75 12.9L9.95 12.9Q10.3 12.9 10.18 13.23L9.32 15.67Q9.2 16 9.45 15.76L13.95 11.34Q14.2 11.1 13.85 11.1L11.65 11.1Q11.3 11.1 11.42 10.77Z",
+    cloud: "M2.2 14.3A4.6 4.6 0 1 1 11.4 14.3A4.6 4.6 0 1 1 2.2 14.3ZM6.6 10.8A5.8 5.8 0 1 1 18.2 10.8A5.8 5.8 0 1 1 6.6 10.8ZM14.1 14.8A4.1 4.1 0 1 1 22.3 14.8A4.1 4.1 0 1 1 14.1 14.8ZM6.9 12H18.1A0.5 0.5 0 0 1 18.6 12.5V18.4A0.5 0.5 0 0 1 18.1 18.9H6.9A0.5 0.5 0 0 1 6.4 18.4V12.5A0.5 0.5 0 0 1 6.9 12Z"
   };
-  const PLANT = "M-3.6 3.2V-.7L-1.2 .9V-.7L1.2 .9V-3.4H3.6V3.2Z";
+  const ITEM_ICON = { "rare-earth-magnets": "magnet", "li-ion-cells": "battery", "mature-chips": "chips", "nexperia-china": "chips" };
+  const PLANT = "M-2.96 3.2Q-3.6 3.2 -3.6 2.56L-3.6 -0.24Q-3.6 -0.72 -3.18 -0.48L-1.34 0.56Q-1.2 0.64 -1.2 0.48L-1.2 -0.24Q-1.2 -0.72 -0.78 -0.48L1.06 0.56Q1.2 0.64 1.21 0.48L1.41 -2.72Q1.44 -3.2 1.92 -3.2L2.88 -3.2Q3.36 -3.2 3.38 -2.72L3.58 2.56Q3.6 3.2 2.96 3.2Z";
+  const STAR = `<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.38 3.68Q12 2.2 12.62 3.68L14.53 8.24Q14.76 8.8 15.36 8.85L20.3 9.25Q21.89 9.39 20.68 10.43L16.92 13.66Q16.47 14.05 16.61 14.64L17.75 19.46Q18.11 21.01 16.75 20.18L12.51 17.61Q12 17.3 11.49 17.61L7.25 20.18Q5.89 21.01 6.25 19.46L7.39 14.64Q7.53 14.05 7.08 13.66L3.32 10.43Q2.11 9.39 3.7 9.25L8.64 8.85Q9.24 8.8 9.47 8.24Z"/></svg>`;
   const LABELS = [
     ["United States", -100, 41, 1], ["China", 99, 37.5, 1], ["Russia", 95, 61, 1], ["Netherlands", 5.5, 54.2, 1], ["Germany", 10.5, 49.5, 2],
     ["DR Congo", 23, -3, 1], ["Taiwan", 127, 21.8, 1], ["Japan", 146.5, 33.6, 1], ["S. Korea", 129.4, 36.4, 2],
@@ -47,10 +52,11 @@
     "blue|Taiwan|China": "Taiwanese chipmaking",
     "blue|South Korea|China": "Korean memory"
   };
+  const PHONE_NAME = { "Minerals, magnets and batteries": "Minerals and batteries", "Japanese tools and chemicals": "Japanese tools" };
   const STEPS = [
     { title: "Overview" },
     { title: "US chip technology", text: "US companies supply advanced chips, design software, and tools for etching and inspection.", test: d => d.kind === "blue" && d.tier === "us" },
-    { title: "Allied suppliers", text: "The Netherlands, Japan, Taiwan, and South Korea supply lithography, chemicals, fabrication, and memory.", test: d => d.kind === "blue" && d.tier === "ally" },
+    { title: "Allied suppliers", text: "The Netherlands, Japan, Taiwan, and South Korea supply lithography, chemicals, fabrication, and memory.", groupOnPhones: true, test: d => d.kind === "blue" && d.tier === "ally" },
     { title: "Reported export-control bypasses", text: "Open a route to see its sources and whether the case was reported, alleged, charged, or convicted.", test: d => d.kind === "leak" },
     { title: "Supplies from China", text: "Explore US dependencies on Chinese minerals, magnets, older chips, and battery cells.", test: d => d.kind === "red" },
     { title: "US manufacturing projects", text: "Select a site to see what it makes, which supply gap it addresses, and its reported status.", projects: true }
@@ -125,7 +131,7 @@
 
   const live = l => l.isGroup ? l.members.filter(filterOk) : [l];
   const typesOf = arr => d3.rollups(arr, v => v.length, m => m.catg).sort((a, b) => b[1] - a[1]);
-  const iconOf = l => ICON[l.isGroup ? typesOf(live(l))[0][0] : l.catg];
+  const iconOf = l => ICON[l.isGroup ? typesOf(live(l))[0][0] : ITEM_ICON[l.id] || (l.category === "compute-access" ? "cloud" : l.catg)];
   const widthOf = l => l.isGroup ? 1.5 + (l.kind === "leak" ? 0.7 : 1.1) * Math.sqrt(live(l).length - 1) : l.kind === "leak" ? 2.3 : 1.75;
 
   const world = topojson.feature(WORLD, WORLD.objects.countries).features.filter(f => f.id !== "010");
@@ -161,6 +167,13 @@
       if (hasDetails(d) && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openCountry(d); }
     });
 
+  // build/relief.webp is Natural Earth shaded relief already drawn in this projection; these are its edges in unscaled map units
+  const RELIEF = { x: 2.735385, top: 1.382343, bottom: -0.995958 };
+  const relief = svg.select(".relief");
+
+  const sided = world.filter(d => groupById[d.id]);
+  const sides = svg.select(".sides").selectAll("path").data(sided).join("path").attr("class", d => "g-" + groupById[d.id]);
+
   const labels = gLabels.selectAll("text").data(LABELS).join("text")
     .attr("class", d => "label g-" + groupById[LABEL_NUM[d[0]] || NAME_NUM[d[0]]] + (d[3] === 2 ? " zoom-only" : ["United States", "China"].includes(d[0]) ? "" : " secondary")).attr("text-anchor", "middle").text(d => d[0]);
 
@@ -189,11 +202,11 @@
       for (const p of [l.pts[0], sharesTrunk(l) ? asiaStops(l)[0] : l.pts[l.pts.length - 1]]) {
         const k = key(p);
         if (!m.has(k)) m.set(k, { k, p, kinds: new Set() });
-        m.get(k).kinds.add(l.kind === "red" ? "red" : "blue");
+        m.get(k).kinds.add(l.tier);
       }
     }
     gLights.selectAll("circle").data(Array.from(m.values()), d => d.k).join("circle")
-      .attr("class", d => "endpoint" + (d.kinds.size > 1 ? "" : d.kinds.has("red") ? " t-cn" : " t-us"))
+      .attr("class", d => "endpoint" + (d.kinds.size > 1 ? "" : " t-" + [...d.kinds][0]))
       .attr("r", 3)
       .attr("transform", d => `translate(${P(d.p)})`);
   }
@@ -222,7 +235,11 @@
   const listedProjects = () => cat === "all" && projectsOn ? DATA.projects : [];
   function baseShown(d) {
     if (d.isGroup ? !live(d).length : !filterOk(d)) return false;
-    if (step > 0) return !d.isGroup && !!STEPS[step].test && STEPS[step].test(d);
+    if (step > 0) {
+      const s = STEPS[step];
+      if (!s.test || !s.test(d)) return false;
+      if (!s.groupOnPhones || !narrow()) return !d.isGroup;
+    }
     if (d.isGroup) return !expandAll && !expanded.has(d.id);
     return !d.group || expandAll || expanded.has(d.group);
   }
@@ -336,6 +353,9 @@
     if (baseT !== T) {
       baseT = T;
       countries.attr("d", geo);
+      const k = proj.scale() * T.k, [cx, cy] = T.apply(proj.translate());
+      relief.attr("x", cx - k * RELIEF.x).attr("y", cy - k * RELIEF.top).attr("width", 2 * k * RELIEF.x).attr("height", k * (RELIEF.top - RELIEF.bottom)).attr("opacity", Math.max(0.3, Math.min(1, 1.5 - T.k / 4)));
+      sides.attr("d", geo);
       svg.selectAll(".coast path").attr("d", geo(land));
       for (const sel of [labels, seas]) sel.attr("transform", d => `translate(${P({ lon: d[1], lat: d[2] })})`);
     }
@@ -382,7 +402,7 @@
   }
   const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
 
-  // phones: names sit in open water with a pointer to their line; several orders are tried and the fullest fit wins
+  // phones: names sit in open water with a pointer to their line; several orders and starting spots are tried and the fullest fit wins
   let calloutKey = "", calloutSpots = [];
   function placeCallouts(cands, geom, boxes) {
     const key = [W, H, T, topEdge(), bottomEdge(), ...cands.map(c => c.id + c.text).sort()].join();
@@ -410,12 +430,13 @@
     });
     const weight = k => 20 + live(lineById.get(cands[k].id)).length;
     let best = { n: -1 };
-    const order = d3.range(cands.length), shuffle = d3.shuffler(d3.randomLcg(0.5));
-    for (let round = 0; round < 400 && (round < 60 || best.got.length < cands.length); round++) {
+    const order = d3.range(cands.length), rnd = d3.randomLcg(0.5), shuffle = d3.shuffler(rnd);
+    for (let round = 0; round < 1500 && (round < 150 || best.got.length < cands.length); round++) {
       const got = [];
       let n = 0;
       for (const k of order) {
-        const o = options[k].find(o => got.every(g => !overlaps(o.box, g.box) && !overlaps(o.lead, g.box) && !overlaps(o.box, g.lead) && !overlaps(o.lead, g.lead)));
+        const skip = round < 40 ? 0 : Math.floor(rnd() ** 2 * options[k].length * 0.6);
+        const o = options[k].find((o, i) => i >= skip && got.every(g => !overlaps(o.box, g.box) && !overlaps(o.lead, g.box) && !overlaps(o.box, g.lead) && !overlaps(o.lead, g.lead)));
         if (o) { got.push(o); n += weight(k); }
       }
       const cost = d3.sum(got, g => g.cost);
@@ -428,7 +449,7 @@
 
   const overlaps = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   const labelWidth = (text, icon) => text.length * (narrow() ? 5.9 : 6.4) + 6 + (icon ? 18 : 0);
-  const labelText = l => l.isGroup ? `${cat === "all" ? l.name : CATG_LABEL[cat]} · ${live(l).length}` : (l.short_label || shortName(l.name));
+  const labelText = l => l.isGroup ? `${cat === "all" ? (narrow() && PHONE_NAME[l.name]) || l.name : CATG_LABEL[cat]} · ${live(l).length}` : (l.short_label || shortName(l.name));
   function drawLabels(geom) {
     const shown = lines.filter(l => geom.has(l.id) && (!focusGroup || l.group === focusGroup) && (!narrow() || !selectedId || l.id === selectedId));
     const cands = [];
@@ -501,7 +522,7 @@
         const left = d.icon && d.anchor === "middle" ? -full / 2 + (d.shift || 0) : 0;
         text.attr("x", d.icon ? left + h + 3 : 0).attr("y", d.icon ? 4.2 : 0);
         g.select("circle").attr("display", d.icon ? null : "none").attr("cx", left + h / 2).attr("r", badge);
-        g.select("path").attr("d", d.icon || null).attr("transform", d.icon ? `translate(${left + h / 2},0) scale(${badge / 7.4}) translate(-6,-6)` : null);
+        g.select("path").attr("d", d.icon || null).attr("transform", d.icon ? `translate(${left + h / 2},0) scale(${badge / 16.5}) translate(-12,-12)` : null);
         g.select("line").attr("y2", d.lead || 0);
         g.select("rect").attr("display", d.icon ? null : "none").attr("x", left).attr("y", -h / 2).attr("width", full).attr("height", h).attr("rx", h / 2);
       });
@@ -574,7 +595,7 @@
     applyVisibility();
   }
 
-  const lineMeta = d => d.isGroup ? `${live(d).length} items · click to open` : (d.chokepoint ? "★ Chokepoint · " : "") + (d.kind === "leak" ? "Export-control bypass" + (d.proof ? " · " + d.proof : "") : LEV_LABEL[d.leverage]) + " · " + (STATUS_LABEL[d.status] || d.status);
+  const lineMeta = d => d.isGroup ? `${live(d).length} items · click to open` : (d.chokepoint ? "Chokepoint · " : "") + (d.kind === "leak" ? "Export-control bypass" + (d.proof ? " · " + d.proof : "") : LEV_LABEL[d.leverage]) + " · " + (STATUS_LABEL[d.status] || d.status);
   function showTip(e, title, meta, body) { tip.innerHTML = `<b>${esc(title)}</b>${body ? `<p>${esc(body)}</p>` : ""}<span>${esc(meta)}</span>`; tip.style.display = "block"; moveTip(e); }
   const lineTip = d => d.isGroup ? typesOf(live(d)).map(([c, n]) => `${CATG_LABEL[c]} ${n}`).join(" · ") : d.tip;
   function moveTip(e) {
@@ -598,7 +619,7 @@
     applyVisibility();
   }
   function rowHtml(it) {
-    return `<li><button class="rowbtn" data-id="${esc(it.id)}"><span class="sw ${it.kind === "leak" ? "leak" : it.tier}"></span><span class="nm">${esc(it.name)}${it.chokepoint ? ` <span class="star-txt" title="Chokepoint">★</span>` : ""}</span><span class="st">${esc(STATUS_LABEL[it.status] || it.status)}</span></button></li>`;
+    return `<li><button class="rowbtn" data-id="${esc(it.id)}"><span class="sw ${it.kind === "leak" ? "leak" : it.tier}"></span><span class="nm">${esc(it.name)}${it.chokepoint ? ` <span class="star-txt" title="Chokepoint">${STAR}</span>` : ""}</span><span class="st">${esc(STATUS_LABEL[it.status] || it.status)}</span></button></li>`;
   }
   function projectRowHtml(p) {
     return `<li><button class="rowbtn" data-project="${esc(p.id)}"><span class="pin"></span><span class="nm">${esc(p.name)}</span><span class="st">${esc(p.status[0].toUpperCase() + p.status.slice(1))}</span></button></li>`;
@@ -677,7 +698,7 @@
       `<span class="chip">${esc(CAT_LABEL[d.category] || d.category)}</span>`,
       d.contested ? `<span class="chip warn">Contested</span>` : "",
       d.confidence === "low" ? `<span class="chip warn">Low confidence</span>` : "",
-      d.chokepoint ? `<span class="chip choke">★ Chokepoint</span>` : ""
+      d.chokepoint ? `<span class="chip choke">${STAR}Chokepoint</span>` : ""
     ].join("");
     openPanel(`
       <div class="chips">${chips}</div>
@@ -709,7 +730,7 @@
       <h2>${esc(g.name)}</h2>
       <p class="route">${esc(g.from.site)} → ${esc(g.to.site)}</p>
       ${members.some(m => isBypass(m) && asiaStops(m).length > 1) ? `<p class="note">Past their first stop, routes share one line per hub into China. Select a route to see every stop.</p>` : ""}
-      ${typesOf(members).map(([c, n]) => `<h3 class="type"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${ICON[c]}"/></svg>${esc(CATG_LABEL[c])} · ${n}</h3><ul class="rows">${members.filter(m => m.catg === c).map(rowHtml).join("")}</ul>`).join("")}`);
+      ${typesOf(members).map(([c, n]) => `<h3 class="type"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[c]}"/></svg>${esc(CATG_LABEL[c])} · ${n}</h3><ul class="rows">${members.filter(m => m.catg === c).map(rowHtml).join("")}</ul>`).join("")}`);
     wireRows(panelBody);
     showBeside(members.flatMap(m => m.pts));
   }
@@ -738,7 +759,7 @@
     const group = groupById[f.id];
     const list = (title, arr) => arr.length ? `<h3>${title} · ${arr.length}</h3><ul class="rows">${arr.map(rowHtml).join("")}</ul>` : "";
     openPanel(`
-      <div class="chips">${group ? `<span class="chip ${group === "china" || group === "partner" ? "cn" : group === "transit" ? "" : "us"}">${esc(GROUP_LABEL[group])}</span>` : ""}</div>
+      <div class="chips">${group ? `<span class="chip ${group === "china" || group === "partner" ? "cn" : group === "transit" ? "leak" : group}">${esc(GROUP_LABEL[group])}</span>` : ""}</div>
       <h2>${esc(f.properties.name)}</h2>
       ${info && info.reason ? `<p class="route">${esc(info.reason)}${info.source ? ` · <a href="${esc(info.source)}" target="_blank" rel="noopener noreferrer">source</a>` : ""}</p>` : ""}
       ${list("Lines out", rel.out)}${list("Lines in", rel.in)}${list("Passes through", rel.via)}

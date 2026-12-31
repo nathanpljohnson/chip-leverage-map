@@ -25,7 +25,8 @@ Every item has a source. Smuggling cases are marked convicted, charged, alleged 
 - `research/` holds the raw research files and their format (`SCHEMA.md`).
 - `src/template.html`, `src/styles.css`, and `src/app.js` hold the page. It uses D3 and topojson-client from CDNs.
 - `build/countries-50m.json` holds country shapes from [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth).
-- `build.py` inlines the data and shapes into one page, `index.html`.
+- `build/relief.webp` is terrain shading made from [Natural Earth shaded relief](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/) (public domain), redrawn in the map's projection.
+- `build.py` inlines the data, shapes and terrain into one page, `index.html`.
 
 ## Build
 
