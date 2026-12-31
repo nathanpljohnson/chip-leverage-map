@@ -239,6 +239,7 @@
     for (const sel of [...lineSets, hits]) sel.style("display", d => shownSet.has(d.id) ? null : "none");
     for (const sel of [casings, cores]) sel.filter(d => shownSet.has(d.id)).style("--w", d => widthOf(d) + "px");
     groupBtn.setAttribute("aria-pressed", String(!expandAll));
+    document.body.classList.toggle("all-routes", expandAll);
     expandBtn.setAttribute("aria-pressed", String(expandAll));
     schedule();
   }
@@ -270,8 +271,13 @@
     if (!focusGroup && !expandAll && !step) return;
     const set = lines.filter(l => shownSet.has(l.id) && isPacific(l) && (!focusGroup || l.group === focusGroup));
     if (set.length < 2) return;
-    const x0 = P({ lat: 35, lon: 153 })[0], x1 = P({ lat: 35, lon: -140 })[0];
-    if (x1 - x0 < 180) return;
+    const textW = d3.max(set, l => labelWidth(labelText(l), true));
+    let x0 = P({ lat: 35, lon: 153 })[0], x1 = P({ lat: 35, lon: -140 })[0];
+    if (x1 - x0 < textW + 24) {
+      const west = P({ lat: 35, lon: 121 })[0], east = P({ lat: 35, lon: -122 })[0];
+      if (east - west < textW + 10) return;
+      x0 = (west + east - textW) / 2 - 12; x1 = x0 + textW + 24;
+    }
     const asiaY = l => P(asiaStops(l)[0])[1], usY = l => P(l.kind === "red" ? l.to : l.from)[1];
     const kinds = ["blue", "red", "leak"].map(k => {
       const arr = set.filter(l => l.kind === k);
@@ -284,15 +290,14 @@
       ].map(f => [...arr].sort(f));
       return d3.least(orders, o => inversions(o, asiaY, 10) + inversions(o, usY, 10));
     }).filter(a => a.length);
-    const slots = set.length - 1 + (kinds.length - 1) * 0.8;
-    const top = insetTop + 16, bottom = H - insetBottom() - 4;
+    const gap = narrow() ? 0.4 : 0.8, slots = set.length - 1 + (kinds.length - 1) * gap;
+    const top = topEdge() + 16, bottom = bottomEdge() - 4;
     const pitch = Math.min(31, (bottom - top) / Math.max(slots, 1));
     const mid = d3.mean(set, l => (asiaY(l) + usY(l)) / 2);
     let y = Math.max(top, Math.min(bottom - pitch * slots, mid - pitch * slots / 2));
-    const textW = d3.max(set, l => labelWidth(labelText(l), true));
     const lx = (x0 + x1) / 2 - textW / 2;
     kinds.forEach((arr, i) => {
-      if (i) y += pitch * 0.8;
+      if (i) y += pitch * gap;
       for (const l of arr) { lanes.set(l.id, { y, x0, x1, lx, pitch }); y += pitch; }
     });
   }
@@ -355,7 +360,7 @@
         const s = 5 + widthOf(l) * 1.6, dir = l.kind === "red" ? 1 : -1, x = dir > 0 ? lane.x1 : lane.x0;
         arrow = `M${x},${lane.y}l${-dir * s},${-s * 0.52}v${s * 1.04}Z`;
       } else if (L >= 24) arrow = head(L >= 90 ? L * 0.72 : L - 7, 5 + widthOf(l) * 1.6);
-      geom.set(l.id, { d, arrow, spots: [0.5, 0.4, 0.6, 0.32, 0.7].map(t => { const m = at(L * t), a = at(L * t - 8), b = at(L * t + 8); return { x: m.x, y: m.y, slope: (b.y - a.y) / (Math.abs(b.x - a.x) || 1) }; }), L });
+      geom.set(l.id, { d, arrow, trace: narrow() && !lane ? d3.range(0, L, 10).map(at) : [], spots: [0.5, 0.4, 0.6, 0.32, 0.7].map(t => { const m = at(L * t), a = at(L * t - 8), b = at(L * t + 8); return { x: m.x, y: m.y, slope: (b.y - a.y) / (Math.abs(b.x - a.x) || 1) }; }), L });
     }
     for (const sel of [casings, cores, hits]) sel.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).d);
     arrows.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).arrow);
@@ -377,25 +382,70 @@
   }
   const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
 
-  const labelWidth = (text, icon) => text.length * 6.4 + 6 + (icon ? 18 : 0);
+  // phones: names sit in open water with a pointer to their line; several orders are tried and the fullest fit wins
+  let calloutKey = "", calloutSpots = [];
+  function placeCallouts(cands, geom, boxes) {
+    const key = [W, H, T, topEdge(), bottomEdge(), ...cands.map(c => c.id + c.text).sort()].join();
+    if (key === calloutKey) return calloutSpots;
+    const reach = lanes.size ? 100 : 240;
+    const options = cands.map(c => {
+      const w = labelWidth(c.text, true) + 14, trace = geom.get(c.id).trace, out = [];
+      for (const f of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
+        const m = trace[Math.floor(trace.length * f)];
+        if (!m || m.x < 10 || m.x > W - 10) continue;
+        for (const o of [0, ...d3.range(22, reach, 14).flatMap(v => [-v, v])]) for (const s of [0, -0.4, 0.4, -0.2, 0.2]) {
+          const y = m.y + o, x0 = Math.max(6, Math.min(W - 6 - w, m.x - w / 2 + s * w)), box = [x0 - 1, y - 12, x0 + w + 1, y + 12];
+          if (m.x < x0 + 10 || m.x > x0 + w - 10 || box[1] < topEdge() || box[3] > bottomEdge()) continue;
+          const lo = Math.min(y, m.y), hi = Math.max(y, m.y);
+          if (boxes.some(b => overlaps(box, b) || overlaps([m.x - 2, lo, m.x + 2, hi], b))) continue;
+          let cost = Math.abs(o) + Math.abs(f - 0.5) * 30;
+          for (const [id, g] of geom) for (const q of g.trace) {
+            if (q.x > box[0] && q.x < box[2] && q.y > box[1] && q.y < box[3]) cost += 14;
+            else if (id !== c.id && Math.abs(q.x - m.x) < 4 && q.y > lo && q.y < hi) cost += 25;
+          }
+          out.push({ cost, box, lead: [m.x - 3, lo, m.x + 3, hi], c: Object.assign({}, c, { x: m.x, y, lead: -o, shift: x0 + w / 2 - m.x }) });
+        }
+      }
+      return out.sort((a, b) => a.cost - b.cost);
+    });
+    const weight = k => 20 + live(lineById.get(cands[k].id)).length;
+    let best = { n: -1 };
+    const order = d3.range(cands.length), shuffle = d3.shuffler(d3.randomLcg(0.5));
+    for (let round = 0; round < 400 && (round < 60 || best.got.length < cands.length); round++) {
+      const got = [];
+      let n = 0;
+      for (const k of order) {
+        const o = options[k].find(o => got.every(g => !overlaps(o.box, g.box) && !overlaps(o.lead, g.box) && !overlaps(o.box, g.lead) && !overlaps(o.lead, g.lead)));
+        if (o) { got.push(o); n += weight(k); }
+      }
+      const cost = d3.sum(got, g => g.cost);
+      if (n > best.n || (n === best.n && cost < best.cost)) best = { n, cost, got };
+      shuffle(order);
+    }
+    calloutKey = key;
+    return calloutSpots = best.got.map(g => g.c);
+  }
+
+  const overlaps = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const labelWidth = (text, icon) => text.length * (narrow() ? 5.9 : 6.4) + 6 + (icon ? 18 : 0);
   const labelText = l => l.isGroup ? `${cat === "all" ? l.name : CATG_LABEL[cat]} · ${live(l).length}` : (l.short_label || shortName(l.name));
   function drawLabels(geom) {
-    const shown = lines.filter(l => geom.has(l.id) && (!focusGroup || l.group === focusGroup));
+    const shown = lines.filter(l => geom.has(l.id) && (!focusGroup || l.group === focusGroup) && (!narrow() || !selectedId || l.id === selectedId));
     const cands = [];
     if (shown.length <= 24 || lanes.size) {
       const size = l => live(l).length;
       const isFocus = l => !!focusGroup && l.group === focusGroup;
       const order = [...shown].sort((a, b) => (b.id === activeId) - (a.id === activeId) || isFocus(b) - isFocus(a) || size(b) - size(a) || geom.get(b.id).L - geom.get(a.id).L);
       for (const l of order) {
-        if (step === 0 && !expandAll && !focusGroup && l.id !== activeId && geom.get(l.id).L < 170) continue;
+        if (step === 0 && !expandAll && !focusGroup && l.id !== activeId && geom.get(l.id).L < (narrow() ? 46 : 170)) continue;
         if (expandAll && !focusGroup && !lanes.has(l.id) && l.id !== activeId && geom.get(l.id).L < 240) continue;
         const text = labelText(l), lane = lanes.get(l.id);
         const cls = "k-" + l.kind + " t-" + l.tier + (l.isGroup ? " grp" : "") + (isFocus(l) ? " focus" : "");
         if (lane) {
-          if (lane.pitch >= 14) cands.push({ id: l.id, text, icon: iconOf(l), spots: [[lane.lx, lane.y]], cls, anchor: "start", fixed: true, h: Math.min(22, lane.pitch - 1.5) });
+          if (lane.pitch >= (narrow() ? 11.5 : 14)) cands.push({ id: l.id, text, icon: iconOf(l), spots: [[lane.lx, lane.y]], cls, anchor: "start", fixed: true, h: Math.min(22, lane.pitch - 1.5) });
           continue;
         }
-        cands.push({ id: l.id, text, icon: iconOf(l), spots: isFocus(l) && geom.get(l.id).L < 260
+        cands.push({ id: l.id, text, icon: iconOf(l), spots: narrow() ? [] : isFocus(l) && geom.get(l.id).L < 260
           ? [-34, 34, -58, 58].map(o => { const m = geom.get(l.id).spots[0]; return [m.x, m.y + o, -o]; })
           : geom.get(l.id).spots.map(m => [m.x, m.y]), cls, anchor: "middle" });
       }
@@ -407,26 +457,35 @@
       }
     }
     const placed = [];
-    const boxes = LABELS.filter(l => l[3] === 1 || T.k >= 1.8).map(l => {
-      const [x, y] = P({ lon: l[1], lat: l[2] }), w = labelWidth(l[0]);
-      return [x - w / 2, y - 11, x + w / 2, y + 4];
+    const boxes = [];
+    labels.style("display", null).each(function (l) {
+      if (getComputedStyle(this).display === "none") return;
+      const [x, y] = P({ lon: l[1], lat: l[2] }), w = labelWidth(l[0]) + (narrow() ? 8 : 0), box = [x - w / 2, y - 11, x + w / 2, y + 4];
+      if (narrow() && boxes.some(b => overlaps(box, b))) this.style.display = "none"; else boxes.push(box);
     });
     const panelLeft = panel.classList.contains("open") && !narrow() ? panel.getBoundingClientRect().left - mapEl.getBoundingClientRect().left : W;
     cands.sort((a, b) => !!b.fixed - !!a.fixed);
+    if (narrow()) for (const e of document.querySelectorAll(".zoom, .legend summary")) {
+      const b = e.getBoundingClientRect();
+      if (b.width) boxes.push([b.left - 4, b.top - 4, b.right + 4, b.bottom + 4]);
+    }
+    const callouts = [];
     for (const c of cands) {
+      if (narrow() && c.icon && !c.fixed) { callouts.push(c); continue; }
       if (step === 0 && !c.fixed && placed.length >= 12 && !lanes.size) break;
       const w = labelWidth(c.text, c.icon) + (c.icon ? 12 : 0), h = c.icon ? 22 : 15;
       for (const [x, y, lead] of c.spots) {
         const x0 = c.anchor === "middle" ? x - w / 2 : x - 3;
         const box = c.icon ? [x0, y - h / 2, x0 + w, y + h / 2] : [x0, y - 11, x0 + w, y - 11 + h];
         if (c.fixed) { boxes.push(box); placed.push(Object.assign({}, c, { x, y })); break; }
-        if (box[0] < 4 || box[2] > Math.min(W - 4, panelLeft - 6) || box[1] < insetTop - 6 || box[3] > H - 4) continue;
+        if (box[0] < 4 || box[2] > Math.min(W - 4, panelLeft - 6) || box[1] < topEdge() - 6 || box[3] > H - 4) continue;
         if (boxes.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
         boxes.push(box); placed.push(Object.assign({}, c, { x, y, lead })); break;
       }
     }
+    if (callouts.length) placed.push(...placeCallouts(callouts.slice(0, 12), geom, boxes));
     gLineLabels.selectAll("g").data(placed, d => d.id).join(enter => {
-      const g = enter.append("g");
+      const g = enter.append("g").on("click", (e, d) => { const l = lineById.get(d.id); if (l) l.isGroup ? openGroup(l) : openItem(l); });
       g.append("line");
       g.append("rect");
       g.append("circle");
@@ -439,7 +498,7 @@
         const g = d3.select(this);
         const text = g.select("text").attr("text-anchor", "start").text(d.text);
         const h = d.h || 22, badge = h / 2 - 2, full = text.node().getComputedTextLength() + h + 13;
-        const left = d.icon && d.anchor === "middle" ? -full / 2 : 0;
+        const left = d.icon && d.anchor === "middle" ? -full / 2 + (d.shift || 0) : 0;
         text.attr("x", d.icon ? left + h + 3 : 0).attr("y", d.icon ? 4.2 : 0);
         g.select("circle").attr("display", d.icon ? null : "none").attr("cx", left + h / 2).attr("r", badge);
         g.select("path").attr("d", d.icon || null).attr("transform", d.icon ? `translate(${left + h / 2},0) scale(${badge / 7.4}) translate(-6,-6)` : null);
@@ -460,13 +519,16 @@
     .on("end", () => { mapEl.classList.remove("moving"); schedule(); });
   svg.call(zoom).on("dblclick.zoom", null);
   svg.on("click.dismiss", e => {
-    if (e.target.closest(".hits, .project, .country.clickable")) return;
+    if (e.target.closest(".hits, .line-labels, .project, .country.clickable")) return;
     if (panel.classList.contains("open")) closePanel();
   });
 
   const head = document.querySelector(".head");
   let insetTop = 0;
-  const insetBottom = () => step ? tour.offsetHeight + 28 : narrow() ? 64 : 62;
+  const insetBottom = () => step ? tour.offsetHeight + 28 : narrow() ? (expandAll && H < 600 ? 16 : 64) : 62;
+  const sheetOpen = () => narrow() && panel.classList.contains("open");
+  const topEdge = () => sheetOpen() ? 68 : insetTop;
+  const bottomEdge = () => H - (sheetOpen() ? panel.offsetHeight + 16 : insetBottom());
   function layout() {
     const { width, height } = mapEl.getBoundingClientRect(), top = head.offsetHeight;
     if (width === W && height === H && top === insetTop) return;
@@ -482,9 +544,9 @@
 
   let moved = false;
   function showBeside(pts) {
-    if (narrow() || step) return;
+    if (step) return;
     moved = true;
-    const room = panel.getBoundingClientRect().left - mapEl.getBoundingClientRect().left;
+    const room = narrow() ? W : panel.getBoundingClientRect().left - mapEl.getBoundingClientRect().left;
     svg.transition().duration(reduceMotion ? 0 : 450).call(zoom.transform, fitTo(pts, room));
   }
   function fitTo(points, room = W) {
@@ -492,8 +554,8 @@
     const xy = points.map(p => proj([p.lon, p.lat]));
     const [x0, x1] = d3.extent(xy, d => d[0]), [y0, y1] = d3.extent(xy, d => d[1]);
     const bx0 = narrow() ? 16 : 48, bx1 = room - (narrow() ? 16 : 40);
-    const by0 = insetTop + 16, by1 = H - insetBottom();
-    const k = Math.max(room < W ? 0.8 : 1, Math.min(room < W ? 3 : 4, 0.82 * Math.min((bx1 - bx0) / Math.max(x1 - x0, 1), (by1 - by0) / Math.max(y1 - y0, 1))));
+    const by0 = topEdge() + 16, by1 = bottomEdge();
+    const k = Math.max(room < W ? 0.8 : 1, Math.min(room < W ? 3 : 4, (narrow() ? 0.97 : 0.82) * Math.min((bx1 - bx0) / Math.max(x1 - x0, 1), (by1 - by0) / Math.max(y1 - y0, 1))));
     return d3.zoomIdentity.translate((bx0 + bx1) / 2 - k * (x0 + x1) / 2, (by0 + by1) / 2 - k * (y0 + y1) / 2).scale(k);
   }
 
@@ -592,7 +654,7 @@
   function closePanel(restoreFocus = true) {
     const hadFocus = panel.contains(document.activeElement);
     panel.classList.remove("open"); selectedId = null;
-    if (moved) { moved = false; svg.transition().duration(reduceMotion ? 0 : 450).call(zoom.transform, d3.zoomIdentity); }
+    if (moved) { moved = false; svg.transition().duration(reduceMotion ? 0 : 450).call(zoom.transform, homeView()); }
     setFocus(null);
     if (!expandAll) expanded.clear();
     setActive(null);
@@ -690,10 +752,16 @@
   const tour = document.getElementById("tour");
   const tourBtn = document.getElementById("start-tour");
 
+  const pacificPts = arr => arr.filter(isPacific).flatMap(l => l.pts);
+  // small screens zoom to the Pacific so the lanes have room for names
+  const cramped = () => { const x = lon => proj([lon, 35])[0]; return x(-140) - x(153) < 200; };
+  const homeView = () => expandAll && cramped() ? fitTo(pacificPts(items.filter(filterOk))) : d3.zoomIdentity;
+
   function tourView(n) {
     const s = STEPS[n];
-    const pts = s.projects ? DATA.projects : items.filter(d => s.test?.(d) && filterOk(d)).flatMap(d => d.pts);
-    return n === 0 ? d3.zoomIdentity : fitTo(pts);
+    const inStep = items.filter(d => s.test?.(d) && filterOk(d)), pacific = cramped() ? pacificPts(inStep) : [];
+    const pts = pacific.length ? pacific : s.projects ? DATA.projects : items.filter(d => s.test?.(d) && filterOk(d)).flatMap(d => d.pts);
+    return n === 0 ? homeView() : fitTo(pts);
   }
 
   function goStep(n) {
@@ -728,6 +796,7 @@
     expandAll = all;
     closePanel(false);
     applyVisibility();
+    if (cramped()) svg.transition().duration(reduceMotion ? 0 : 400).call(zoom.transform, homeView());
   });
 
   closeDetails.addEventListener("click", () => closePanel());
@@ -753,7 +822,7 @@
 
   document.getElementById("zin").addEventListener("click", () => svg.transition().duration(reduceMotion ? 0 : 200).call(zoom.scaleBy, 1.6));
   document.getElementById("zout").addEventListener("click", () => svg.transition().duration(reduceMotion ? 0 : 200).call(zoom.scaleBy, 1 / 1.6));
-  document.getElementById("zreset").addEventListener("click", () => svg.transition().duration(reduceMotion ? 0 : 200).call(zoom.transform, d3.zoomIdentity));
+  document.getElementById("zreset").addEventListener("click", () => svg.transition().duration(reduceMotion ? 0 : 200).call(zoom.transform, homeView()));
 
   const resizeObserver = new ResizeObserver(() => {
     const { width, height } = mapEl.getBoundingClientRect();
