@@ -8,7 +8,7 @@ An interactive map of the AI chip supply chain between the US, its allies and Ch
 - **★ Chokepoints:** items where one country or company makes most of the supply
 - **Hollow circles:** US fabs, packaging plants and mineral sites being built to close the gaps
 
-Every item has a source. Smuggling cases are marked convicted, charged, alleged or reported. Data is current as of October 28, 2026.
+Every item has a source. Smuggling cases are marked convicted, charged, alleged or reported. Data is current as of December 30, 2026.
 
 [Open the interactive map](https://nathanpljohnson.github.io/chip-leverage-map/)
 
