@@ -127,14 +127,13 @@ h1 { font-size: clamp(1.45rem, 3.3vw, 2rem); letter-spacing: -.045em; line-heigh
 .country.clickable { cursor: pointer; }
 .country.clickable:hover, .country.clickable:focus-visible { outline: none; stroke: var(--ink); stroke-width: 1.5; }
 .label { fill: var(--ink); font-size: 12px; font-weight: 650; paint-order: stroke; pointer-events: none; stroke: var(--land); stroke-linejoin: round; stroke-width: 3px; }
-.cores, .arrows, .endpoints, .icons, .line-labels, .vias { pointer-events: none; }
+.cores, .arrows, .endpoints, .line-labels, .vias { pointer-events: none; }
 .t-us, .k-blue { --route: var(--blue); }
 .t-ally { --route: var(--ally); }
 .t-cn, .k-red { --route: var(--red); }
 .k-leak { --route: var(--leak); }
-.cores path { fill: none; stroke: var(--route); stroke-linecap: round; stroke-width: 1.45; }
-.cores .t-ally { stroke-width: 1.12; }
-.cores .k-leak { stroke-dasharray: 1 4; stroke-width: 1.8; }
+.cores path { fill: none; stroke: var(--route); stroke-linecap: round; stroke-width: var(--w, 1.5px); }
+.cores .k-leak { stroke-dasharray: .1 calc(var(--w, 1.5px) * 2.1); }
 .arrows path { fill: var(--route); stroke: var(--water); stroke-width: .65; paint-order: stroke; }
 .endpoint { fill: var(--route, var(--ink)); stroke: var(--water); stroke-width: .65; }
 .via { fill: var(--transit); }
@@ -143,14 +142,12 @@ h1 { font-size: clamp(1.45rem, 3.3vw, 2rem); letter-spacing: -.045em; line-heigh
 .project { cursor: pointer; fill: var(--land); stroke: var(--blue); stroke-width: 1.5; }
 .project:hover, .project:focus-visible { outline: none; stroke: var(--ink); stroke-width: 2.6; }
 .project.st-delayed, .project.st-announced { stroke-dasharray: 2 2; }
-.icons circle { fill: var(--land); stroke: var(--route); stroke-width: 1; }
-.icons path { fill: none; stroke: var(--route); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.15; }
-.icons .star { fill: var(--amber); stroke: var(--land); stroke-width: .8; }
-.line-labels text { fill: var(--route, var(--blue)); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--water); stroke-linejoin: round; stroke-width: 4px; }
-#map.has-focus .cores path:not(.focus), #map.has-focus .arrows path:not(.focus), #map.has-focus .icons g:not(.focus),
-#map.has-active .cores path:not(.on), #map.has-active .arrows path:not(.on), #map.has-active .icons g:not(.on),
-#map.has-focus .line-labels text:not(.focus), #map.has-active .line-labels text:not(.on) { opacity: .19; }
-#map.has-active .cores path.on { opacity: 1; stroke-width: 2.6; }
+.line-labels path, .type path { fill: none; stroke: var(--route); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.15; }
+.line-labels text { fill: var(--route, var(--blue)); font-size: 12px; font-weight: 650; paint-order: stroke; stroke: var(--water); stroke-linejoin: round; stroke-width: 4px; }
+#map.has-focus .cores path:not(.focus), #map.has-focus .arrows path:not(.focus),
+#map.has-active .cores path:not(.on), #map.has-active .arrows path:not(.on),
+#map.has-focus .line-labels g:not(.focus), #map.has-active .line-labels g:not(.on) { opacity: .19; }
+#map.has-active .cores path.on { opacity: 1; stroke-width: calc(var(--w, 1.5px) + 1.2px); }
 #map.has-active .arrows path.on { opacity: 1; }
 #map.hide-projects .project, #map.hide-projects .proj-label, #map:not(.zoomed-in) .zoom-only, #map.moving .line-labels { display: none; }
 #map.step-projects .project { r: 7.5; }
@@ -228,6 +225,7 @@ h1 { font-size: clamp(1.45rem, 3.3vw, 2rem); letter-spacing: -.045em; line-heigh
 .sw.ally { --route: var(--ally); border-top-width: 1px; }
 .sw.cn { --route: var(--red); }
 .sw.leak { --route: var(--leak); border-top-style: dotted; }
+.sw.thick { --route: var(--transit); border-top-width: 5px; }
 .sw.proj { border: 1.5px solid var(--blue); border-radius: 50%; height: 10px; width: 10px; }
 .fill { background: var(--land); border: 1px solid var(--land-edge); border-radius: 2px; flex: none; height: 10px; width: 15px; }
 .fill.us { background: var(--us-fill); }
@@ -288,6 +286,8 @@ h1 { font-size: clamp(1.45rem, 3.3vw, 2rem); letter-spacing: -.045em; line-heigh
 .panel dt { font-size: .82rem; font-weight: 650; }
 .panel dd { font-size: .91rem; margin: .15rem 0 0; overflow-wrap: anywhere; }
 .panel ol { display: grid; gap: .4rem; margin: 0; padding-left: 1.25rem; }
+.panel h3.type { align-items: center; display: flex; gap: .45rem; }
+.type svg { --route: var(--muted); height: 16px; width: 16px; }
 .panel h3 { margin: .9rem 0 .35rem; }
 .panel .btn { margin-top: .75rem; }
 .rowbtn {

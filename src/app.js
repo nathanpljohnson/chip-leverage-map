@@ -22,11 +22,21 @@
     software: "M4.3 3.2L1.8 6l2.5 2.8 M7.7 3.2L10.2 6L7.7 8.8"
   };
   const LABELS = [
-    ["United States", -100, 41, 1], ["China", 103, 34, 1], ["Russia", 95, 61, 1], ["Netherlands", 5.5, 54.2, 1], ["Germany", 10.5, 49.5, 2],
-    ["DR Congo", 23, -3, 1], ["Taiwan", 124.2, 23.4, 2], ["Japan", 143, 41, 2], ["S. Korea", 129.4, 36.4, 2],
+    ["United States", -100, 41, 1], ["China", 99, 37.5, 1], ["Russia", 95, 61, 1], ["Netherlands", 5.5, 54.2, 1], ["Germany", 10.5, 49.5, 2],
+    ["DR Congo", 23, -3, 1], ["Taiwan", 127, 21.8, 1], ["Japan", 146.5, 33.6, 1], ["S. Korea", 129.4, 36.4, 2],
     ["Malaysia", 102, 4.2, 2], ["Singapore", 104.4, 0.6, 2], ["Thailand", 101, 15.5, 2], ["Indonesia", 116, -1.5, 1],
     ["Hong Kong", 115.6, 21.6, 2], ["Myanmar", 96, 21, 2]
   ];
+  const HUB = { China: { lat: 31, lon: 113 }, "United States": { lat: 38.5, lon: -114 } };
+  const ROUTE_NAME = {
+    "blue|United States|China": "US chips, tools and software",
+    "leak|United States|China": "Export-control bypasses",
+    "red|China|United States": "Minerals, magnets and batteries",
+    "blue|Netherlands|China": "Dutch lithography",
+    "blue|Japan|China": "Japanese tools and chemicals",
+    "blue|Taiwan|China": "Taiwanese chipmaking",
+    "blue|South Korea|China": "Korean memory"
+  };
   const STEPS = [
     { title: "Overview" },
     { title: "US chip technology", text: "US companies supply advanced chips, design software, and tools for etching and inspection.", test: d => d.kind === "blue" && d.tier === "us" },
@@ -75,23 +85,22 @@
   const avg = arr => ({ lat: d3.mean(arr, p => p.lat), lon: d3.mean(arr, p => p.lon) });
   const gm = new Map();
   for (const it of items) {
-    const k = [it.kind, it.catg, normCountry(it.from.country), normCountry(it.to.country)].join("|");
+    const k = [it.kind, normCountry(it.from.country), normCountry(it.to.country)].join("|");
     if (!gm.has(k)) gm.set(k, []);
     gm.get(k).push(it);
   }
   const groups = [];
-  for (const mem of gm.values()) {
+  for (const [routeKey, mem] of gm) {
     if (mem.length < 2) continue;
     const id = "group-" + groups.length;
     const f = mem[0];
     mem.forEach(m => { m.group = id; });
-    const vias = mem.flatMap(m => m.via || []);
+    const vias = mem.flatMap(m => m.via || []).filter(v => v.lon > 0);
     const fromC = normCountry(f.from.country), toC = normCountry(f.to.country);
-    const from = Object.assign(avg(mem.map(m => m.from)), { site: fromC, country: fromC });
-    const to = Object.assign(avg(mem.map(m => m.to)), { site: toC, country: toC });
+    const from = Object.assign({}, HUB[fromC] || avg(mem.map(m => m.from)), { site: fromC, country: fromC });
+    const to = Object.assign({}, HUB[toC] || avg(mem.map(m => m.to)), { site: toC, country: toC });
     const pts = vias.length ? [from, Object.assign(avg(vias), { site: "transit hubs", country: "" }), to] : [from, to];
-    const name = f.kind === "leak" ? `${CATG_LABEL[f.catg]} that got around controls` : `${CATG_LABEL[f.catg]} from ${fromC === "United States" ? "the US" : fromC}${toC !== "China" && toC !== "United States" ? " to " + toC : ""}`;
-    groups.push({ id, isGroup: true, kind: f.kind, tier: f.tier, catg: f.catg, members: mem, from, to, pts, name, short: `${CATG_LABEL[f.catg]} ×${mem.length}`, chokepoint: mem.some(m => m.chokepoint) });
+    groups.push({ id, isGroup: true, kind: f.kind, tier: f.tier, members: mem, from, to, pts, name: ROUTE_NAME[routeKey] });
   }
   const lines = [...groups, ...items];
   const lineById = new Map(lines.map(l => [l.id, l]));
@@ -103,6 +112,11 @@
     touch(it.to.country, "in");
     for (const v of it.via || []) if (v.country !== it.from.country && v.country !== it.to.country) touch(v.country, "via");
   }
+
+  const live = l => l.isGroup ? l.members.filter(filterOk) : [l];
+  const typesOf = arr => d3.rollups(arr, v => v.length, m => m.catg).sort((a, b) => b[1] - a[1]);
+  const iconOf = l => ICON[l.isGroup ? typesOf(live(l))[0][0] : l.catg];
+  const widthOf = l => l.isGroup ? 1.5 + (l.kind === "leak" ? 0.7 : 1.1) * Math.sqrt(live(l).length - 1) : 1.5;
 
   const world = topojson.feature(WORLD, WORLD.objects.countries).features.filter(f => f.id !== "010");
   const graticule = d3.geoGraticule10();
@@ -122,7 +136,7 @@
 
   const gCountries = svg.select(".countries"), gLabels = svg.select(".labels");
   const gCores = svg.select(".cores"), gArrows = svg.select(".arrows");
-  const gLights = svg.select(".endpoints"), gVias = svg.select(".vias"), gIcons = svg.select(".icons"), gProj = svg.select(".projects");
+  const gLights = svg.select(".endpoints"), gVias = svg.select(".vias"), gProj = svg.select(".projects");
   const gLineLabels = svg.select(".line-labels"), gHits = svg.select(".hits");
 
   const hasDetails = d => Boolean(groupById[d.id] || byNum[d.id]);
@@ -142,12 +156,7 @@
   const routeClass = d => "t-" + d.tier + " k-" + d.kind;
   const cores = gCores.selectAll("path").data(lines).join("path").attr("class", routeClass);
   const arrows = gArrows.selectAll("path").data(lines).join("path").attr("class", routeClass);
-  const icons = gIcons.selectAll("g").data(lines).join("g").attr("class", routeClass);
-  icons.append("circle").attr("r", 7.5);
-  icons.append("path").attr("transform", "translate(-6,-6)").attr("d", d => ICON[d.catg]);
-  icons.filter(d => d.chokepoint).classed("choke", true).append("path").attr("class", "star")
-    .attr("transform", "translate(7.5,-7.5)").attr("d", "M0,-4.6L1.2,-1.5L4.4,-1.4L1.9,0.6L2.7,3.7L0,1.9L-2.7,3.7L-1.9,0.6L-4.4,-1.4L-1.2,-1.5Z");
-  const lineSets = [cores, arrows, icons];
+  const lineSets = [cores, arrows];
   const hits = gHits.selectAll("path").data(lines).join("path")
     .attr("data-kind", d => d.kind).attr("tabindex", 0).attr("role", "button")
     .attr("aria-label", d => d.isGroup ? `${d.name}, ${d.members.length} items` : `${d.name}, ${STATUS_LABEL[d.status] || d.status}`)
@@ -156,18 +165,8 @@
     .on("pointerleave", () => { setActive(selectedId); hideTip(); })
     .on("focus", (e, d) => { if (!restoringFocus) setActive(d.id); })
     .on("blur", () => setActive(selectedId))
-    .on("click", (e, d) => { clearTimeout(clickTimer); clickTimer = setTimeout(() => d.isGroup ? openGroup(d) : openItem(d), 240); })
-    .on("dblclick", (e, d) => { e.preventDefault(); e.stopPropagation(); clearTimeout(clickTimer); toggleSplit(d); })
+    .on("click", (e, d) => d.isGroup ? openGroup(d) : openItem(d))
     .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); d.isGroup ? openGroup(d) : openItem(d); } });
-  let clickTimer = 0;
-  function toggleSplit(d) {
-    hideTip();
-    if (step > 0) return d.isGroup ? openGroup(d) : openItem(d);
-    if (d.isGroup) { expanded.add(d.id); openGroup(d); return; }
-    if (d.group) { expandAll = false; expanded.delete(d.group); closePanel(); return; }
-    openItem(d);
-  }
-
   const key = p => p.lat.toFixed(2) + "," + p.lon.toFixed(2);
   function drawLights() {
     const m = new Map();
@@ -186,7 +185,7 @@
   }
 
   const projects = gProj.selectAll("circle").data(DATA.projects).join("circle")
-    .attr("class", d => "project st-" + d.status.replace(/\s+/g, "-")).attr("r", 5.5)
+    .attr("class", d => "project st-" + d.status.replace(/\s+/g, "-")).attr("r", 4.25)
     .attr("tabindex", 0).attr("role", "button").attr("aria-label", d => d.name)
     .on("pointerenter", (e, d) => showTip(e, d.name, d.site + " · " + d.status))
     .on("pointermove", e => moveTip(e))
@@ -203,7 +202,7 @@
 
   const filterOk = d => (cat === "all" || d.catg === cat) && kindOn[d.kind];
   function baseShown(d) {
-    if (!filterOk(d)) return false;
+    if (d.isGroup ? !live(d).length : !filterOk(d)) return false;
     if (step > 0) return !d.isGroup && !!STEPS[step].test && STEPS[step].test(d);
     if (d.isGroup) return !expandAll && !expanded.has(d.id);
     return !d.group || expandAll || expanded.has(d.group);
@@ -219,9 +218,9 @@
       if (l && !l.isGroup && !shownSet.has(id)) { l.fan = l.fanAll || 0; shownSet.add(id); }
     }
     for (const sel of [...lineSets, hits]) sel.style("display", d => shownSet.has(d.id) ? null : "none");
-    const split = expandAll || expanded.size > 0;
-    expandBtn.textContent = split ? "Group routes" : "Show individual routes";
-    expandBtn.setAttribute("aria-pressed", String(split));
+    cores.filter(d => shownSet.has(d.id)).style("--w", d => widthOf(d) + "px");
+    expandBtn.textContent = expandAll ? "Group routes" : "Show individual routes";
+    expandBtn.setAttribute("aria-pressed", String(expandAll));
     schedule();
   }
 
@@ -234,7 +233,7 @@
     const wantDown = it.kind === "red";
     if ((ny > 0) !== wantDown) { nx = -nx; ny = -ny; }
     const spread = focusGroup && it.group === focusGroup ? 0.07 : 0.03;
-    const c = Math.min(0.13 + spread * (it.fan || 0), 0.4) * len;
+    const c = Math.min((it.kind === "leak" ? 0.24 : 0.13) + spread * (it.fan || 0), 0.4) * len;
     const cx = (a[0] + b[0]) / 2 + nx * c, cy = (a[1] + b[1]) / 2 + ny * c;
     return `M${a[0]},${a[1]}Q${cx},${cy} ${b[0]},${b[1]}`;
   }
@@ -265,13 +264,11 @@
         return `M${tipPt.x},${tipPt.y}L${l1[0]},${l1[1]}L${n[0]},${n[1]}L${r1[0]},${r1[1]}Z`;
       };
       let arrow = "";
-      if (L >= 24) arrow = head(L >= 90 ? L * 0.66 : L - 7, 8);
-      const icon = at(L * 0.28);
-      geom.set(l.id, { d, arrow, icon, spots: [0.5, 0.4, 0.6, 0.32, 0.7].map(t => at(L * t)), L });
+      if (L >= 24) arrow = head(L >= 90 ? L * 0.6 : L - 7, 6.5 + widthOf(l) * 2);
+      geom.set(l.id, { d, arrow, spots: [0.5, 0.4, 0.6, 0.32, 0.7].map(t => { const m = at(L * t), a = at(L * t - 8), b = at(L * t + 8); return { x: m.x, y: m.y, slope: (b.y - a.y) / (Math.abs(b.x - a.x) || 1) }; }), L });
     }
     for (const sel of [cores, hits]) sel.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).d);
     arrows.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).arrow);
-    icons.filter(d => geom.has(d.id)).attr("transform", d => { const g = geom.get(d.id).icon; return `translate(${g.x},${g.y})`; });
     drawLights();
     const viaPts = Array.from(new Map(lines.filter(l => shownSet.has(l.id) && !l.isGroup).flatMap(l => l.via || []).map(p => [key(p), p])).values());
     gVias.selectAll("circle").data(viaPts).join("circle").attr("class", "via").attr("r", 1.6).attr("transform", d => `translate(${P(d)})`);
@@ -281,17 +278,23 @@
   }
   const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
 
+  const labelWidth = (text, icon) => text.length * 6.4 + 6 + (icon ? 17 : 0);
   function drawLabels(geom) {
-    const shown = lines.filter(l => geom.has(l.id));
+    const shown = lines.filter(l => geom.has(l.id) && (!focusGroup || l.group === focusGroup));
     const cands = [];
     if (shown.length <= 24) {
-      const size = l => l.isGroup ? l.members.length : 1;
+      const size = l => live(l).length;
       const isFocus = l => !!focusGroup && l.group === focusGroup;
       const order = [...shown].sort((a, b) => (b.id === activeId) - (a.id === activeId) || isFocus(b) - isFocus(a) || size(b) - size(a) || geom.get(b.id).L - geom.get(a.id).L);
       for (const l of order) {
-        const text = l.isGroup ? l.short : (l.short_label || shortName(l.name));
-        const dy = l.kind === "red" ? 15 : -8;
-        cands.push({ id: l.id, text, spots: geom.get(l.id).spots.map(m => [m.x, m.y + dy]), cls: "k-" + l.kind + (l.isGroup ? " grp" : "") + (isFocus(l) ? " focus" : ""), anchor: "middle" });
+        if (step === 0 && !expandAll && !focusGroup && l.id !== activeId && geom.get(l.id).L < 170) continue;
+        const text = l.isGroup ? `${cat === "all" ? l.name : CATG_LABEL[cat]} · ${live(l).length}` : (l.short_label || shortName(l.name));
+        const below = l.kind === "red" || l.pts.length > 2;
+        const halfW = labelWidth(text, true) / 2;
+        cands.push({ id: l.id, text, icon: iconOf(l), spots: geom.get(l.id).spots.map(m => {
+          const clear = widthOf(l) / 2 + 5 + Math.min(halfW * Math.abs(m.slope), 26);
+          return [m.x, below ? m.y + clear + 10 : m.y - clear];
+        }), cls: "k-" + l.kind + (l.isGroup ? " grp" : "") + (isFocus(l) ? " focus" : ""), anchor: "middle" });
       }
     }
     if (STEPS[step].projects && !mapEl.classList.contains("hide-projects")) {
@@ -300,11 +303,15 @@
         cands.push({ id: p.id, text: p.name, spots: [[x + 10, y + 4]], cls: "proj-label", anchor: "start" });
       }
     }
-    const placed = [], boxes = [];
+    const placed = [];
+    const boxes = LABELS.filter(l => l[3] === 1 || T.k >= 1.8).map(l => {
+      const [x, y] = P({ lon: l[1], lat: l[2] }), w = labelWidth(l[0]);
+      return [x - w / 2, y - 11, x + w / 2, y + 4];
+    });
     const panelLeft = panel.classList.contains("open") && !narrow() ? panel.getBoundingClientRect().left - mapEl.getBoundingClientRect().left : W;
     for (const c of cands) {
       if (step === 0 && placed.length >= 12) break;
-      const w = c.text.length * 6.1 + 6, h = 14;
+      const w = labelWidth(c.text, c.icon), h = 15;
       for (const [x, y] of c.spots) {
         const x0 = c.anchor === "middle" ? x - w / 2 : x - 3;
         const box = [x0, y - 11, x0 + w, y - 11 + h];
@@ -313,9 +320,19 @@
         boxes.push(box); placed.push(Object.assign({}, c, { x, y })); break;
       }
     }
-    gLineLabels.selectAll("text").data(placed, d => d.id).join("text")
-      .attr("class", d => d.cls + (d.id === activeId ? " on" : ""))
-      .attr("text-anchor", d => d.anchor).attr("x", d => d.x).attr("y", d => d.y).text(d => d.text);
+    gLineLabels.selectAll("g").data(placed, d => d.id).join(enter => {
+      const g = enter.append("g");
+      g.append("path");
+      g.append("text");
+      return g;
+    }).attr("class", d => d.cls + (d.id === activeId ? " on" : ""))
+      .attr("transform", d => `translate(${d.x},${d.y})`)
+      .each(function (d) {
+        const g = d3.select(this);
+        const text = g.select("text").attr("text-anchor", d.anchor).attr("x", d.icon ? 8 : 0).text(d.text);
+        g.select("path").attr("d", d.icon || null)
+          .attr("transform", d.icon ? `translate(${8 - text.node().getComputedTextLength() / 2 - 16},-10)` : null);
+      });
   }
 
   const viewport = svg.select(".viewport");
@@ -329,14 +346,8 @@
     })
     .on("end", () => { mapEl.classList.remove("moving"); schedule(); });
   svg.call(zoom).on("dblclick.zoom", null);
-  svg.on("dblclick.regroup", e => {
-    if (e.target.closest(".hits, .project")) return;
-    if (step === 0 && (expandAll || expanded.size)) { expandAll = false; expanded.clear(); closePanel(); }
-  });
-
   svg.on("click.dismiss", e => {
     if (e.target.closest(".hits, .project, .country.clickable")) return;
-    clearTimeout(clickTimer);
     if (panel.classList.contains("open")) closePanel();
   });
 
@@ -377,9 +388,9 @@
     applyVisibility();
   }
 
-  const lineMeta = d => d.isGroup ? `${d.members.length} items · double-click to split` : (d.chokepoint ? "★ Chokepoint · " : "") + (d.kind === "leak" ? "Export-control bypass" + (d.proof ? " · " + d.proof : "") : LEV_LABEL[d.leverage]) + " · " + (STATUS_LABEL[d.status] || d.status) + (step === 0 && d.group ? " · double-click to regroup" : "");
+  const lineMeta = d => d.isGroup ? `${live(d).length} items · click to open` : (d.chokepoint ? "★ Chokepoint · " : "") + (d.kind === "leak" ? "Export-control bypass" + (d.proof ? " · " + d.proof : "") : LEV_LABEL[d.leverage]) + " · " + (STATUS_LABEL[d.status] || d.status);
   function showTip(e, title, meta, body) { tip.innerHTML = `<b>${esc(title)}</b>${body ? `<p>${esc(body)}</p>` : ""}<span>${esc(meta)}</span>`; tip.style.display = "block"; moveTip(e); }
-  const lineTip = d => d.isGroup ? d.members.map(m => m.short_label || shortName(m.name)).join(" · ") : d.tip;
+  const lineTip = d => d.isGroup ? typesOf(live(d)).map(([c, n]) => `${CATG_LABEL[c]} ${n}`).join(" · ") : d.tip;
   function moveTip(e) {
     const r = tip.getBoundingClientRect();
     let x = e.clientX + 14, y = e.clientY + 14;
@@ -487,27 +498,23 @@
         ${d.contested && d.contested_note ? `<div><dt>The other side</dt><dd>${esc(d.contested_note)}</dd></div>` : ""}
         <div><dt>Sources</dt><dd>${sourcesHtml(d.sources)}</dd></div>
       </dl>
-      ${step === 0 && d.group && (expanded.has(d.group) || expandAll) ? `<button class="btn" id="regroup-item">Group with related lines</button>` : ""}`);
-    const rb = document.getElementById("regroup-item");
-    if (rb) rb.addEventListener("click", () => { expandAll = false; expanded.delete(d.group); closePanel(); });
+      ${step === 0 && expanded.has(d.group) ? `<button class="btn" id="back-to-route">Back to ${esc(lineById.get(d.group).name)}</button>` : ""}`);
+    document.getElementById("back-to-route")?.addEventListener("click", () => openGroup(lineById.get(d.group)));
   }
 
   function openGroup(g) {
-    selectedId = null; hideTip(); setActive(null);
-    const split = expanded.has(g.id) || expandAll;
-    setFocus(split && !expandAll && step === 0 ? g.id : null);
+    selectedId = null; hideTip();
+    expanded.clear();
+    expanded.add(g.id);
+    setFocus(g.id);
+    setActive(null);
+    const members = live(g);
     openPanel(`
-      <div class="chips"><span class="chip ${g.kind === "leak" ? "leak" : g.tier}">${esc(g.kind === "leak" ? "Export-control bypass" : LEV_LABEL[g.members[0].leverage])}</span><span class="chip">${g.members.length} items</span></div>
+      <div class="chips"><span class="chip ${g.kind === "leak" ? "leak" : g.tier}">${esc(g.kind === "leak" ? "Export-control bypass" : LEV_LABEL[g.members[0].leverage])}</span><span class="chip">${members.length} items</span></div>
       <h2>${esc(g.name)}</h2>
       <p class="route">${esc(g.from.site)} → ${esc(g.to.site)}</p>
-      <ul class="rows">${g.members.map(rowHtml).join("")}</ul>
-      ${step === 0 ? `<button class="btn" id="regroup">${split ? "Group these lines again" : "Split into items"}</button>` : ""}`);
+      ${typesOf(members).map(([c, n]) => `<h3 class="type"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${ICON[c]}"/></svg>${esc(CATG_LABEL[c])} · ${n}</h3><ul class="rows">${members.filter(m => m.catg === c).map(rowHtml).join("")}</ul>`).join("")}`);
     wireRows(panelBody);
-    const rb = document.getElementById("regroup");
-    if (rb) rb.addEventListener("click", () => {
-      if (split) { expandAll = false; expanded.delete(g.id); closePanel(); }
-      else { expanded.add(g.id); openGroup(g); }
-    });
   }
 
   function openProject(d) {
@@ -581,8 +588,8 @@
   prevBtn.addEventListener("click", () => goStep(step - 1));
   nextBtn.addEventListener("click", () => step === STEPS.length - 1 ? endTour() : goStep(step + 1));
   expandBtn.addEventListener("click", () => {
-    if (expandAll || expanded.size) { expandAll = false; expanded.clear(); closePanel(); }
-    else { expandAll = true; setFocus(null); }
+    expandAll = !expandAll;
+    closePanel(false);
     applyVisibility();
   });
 

@@ -15,8 +15,8 @@ Every item has a source. Smuggling cases are marked convicted, charged, alleged 
 ## How to use it
 
 - Explore the map or open the guided tour.
-- Hover over a line to see what it carries. Click it for details and sources.
-- Double-click a grouped line to split it into its items. Double-click empty map to regroup.
+- Each line is one relationship between two countries. Thicker lines carry more items.
+- Hover over a line to see what it carries. Click it to open its items, then pick one for details and sources. Click empty map to go back.
 - Search **Browse items** by item or place, or use **Type** to filter routes. Open **Legend** to toggle layers.
 
 ## Project layout
