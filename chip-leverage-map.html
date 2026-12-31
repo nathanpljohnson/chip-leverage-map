@@ -2,343 +2,398 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore how the US, its allies, and China depend on each other across the AI chip supply chain.">
 <title>Chip Leverage Map</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: full-bleed night map (Shipmap structure, Flight Patterns light); header and item list left, legend bottom-right, detail card right. Single dark theme by design. */
 :root {
-  color-scheme: dark;
-  --night: #040912;
-  --land: #0f1b2d;
-  --land-edge: #22344f;
-  --ink: #dde7f3;
-  --muted: #8796ac;
-  --faint: #4b5b72;
-  --panel: rgba(7, 13, 24, 0.93);
-  --panel-edge: #1d2c43;
-  --blue: #2d7dff;
-  --blue-core: #eaf4ff;
-  --ally-core: #9ec7ff;
-  --red: #ff2b2b;
-  --red-core: #ffe3df;
-  --leak-core: #d6ebff;
-  --transit: #9aa6b6;
-  --amber: #f2b45a;
-  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --font-body: "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: light;
+  --paper: #f5f5f7;
+  --panel: #fff;
+  --subtle: #eff0f3;
+  --ink: #1d1d1f;
+  --muted: #62656d;
+  --edge: #d9dce2;
+  --accent: #0066cc;
+  --water: #eaf0f5;
+  --land: #f9fafb;
+  --land-edge: #b6c1cc;
+  --blue: #145da8;
+  --ally: #5478a1;
+  --red: #a03e37;
+  --leak: #594c82;
+  --amber: #855509;
+  --transit: #606b77;
+  --us-fill: #bcd5f0;
+  --ally-fill: #dce6f3;
+  --china-fill: #ebc2bd;
+  --partner-fill: #f3dfdc;
+  --shadow: 0 6px 24px rgb(27 38 52 / .12);
+  font: 100%/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #18191c;
+    --panel: #222428;
+    --subtle: #2e3137;
+    --ink: #f5f5f7;
+    --muted: #b3bac4;
+    --edge: #424751;
+    --accent: #86bfff;
+    --water: #1c2531;
+    --land: #303b48;
+    --land-edge: #576675;
+    --blue: #91c5ff;
+    --ally: #a5bddc;
+    --red: #ffa198;
+    --leak: #cbb6fa;
+    --amber: #f2c174;
+    --transit: #bac3ce;
+    --us-fill: #315273;
+    --ally-fill: #374860;
+    --china-fill: #65403e;
+    --partner-fill: #503c3d;
+    --shadow: 0 6px 24px rgb(0 0 0 / .34);
+  }
+}
+
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
 body {
-  background: var(--night);
+  background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.45;
-  overflow: hidden;
-  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  margin: 0;
 }
-#map { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; z-index: 0; }
-#map:active { cursor: grabbing; }
-.vignette { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 55% 52%, transparent 55%, rgba(0, 0, 0, 0.6) 100%); }
-
-.sphere { fill: var(--night); }
-.graticule { fill: none; stroke: #0d1828; stroke-width: 0.5; }
-.country { fill: var(--land); stroke: var(--land-edge); stroke-width: 0.45; }
-.country.g-us { fill: rgba(45, 125, 255, 0.36); stroke: rgba(140, 190, 255, 0.75); filter: drop-shadow(0 0 10px rgba(45, 125, 255, 0.35)); }
-.country.g-ally { fill: rgba(45, 125, 255, 0.15); stroke: rgba(140, 190, 255, 0.4); }
-.country.g-china { fill: rgba(255, 43, 43, 0.27); stroke: rgba(255, 140, 130, 0.7); filter: drop-shadow(0 0 10px rgba(255, 43, 43, 0.3)); }
-.country.g-partner { fill: rgba(255, 43, 43, 0.11); stroke: rgba(255, 140, 130, 0.32); }
-.country.g-transit { fill: url(#hatch); stroke: rgba(154, 166, 182, 0.55); }
-.country.clickable { cursor: pointer; }
-.country.clickable:hover { stroke: var(--ink); stroke-width: 0.9; }
-
-.label { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; fill: var(--muted); pointer-events: none; }
-
-.halo, .glow, .cores, .arrows, .lights, .pulse { mix-blend-mode: screen; pointer-events: none; }
-.halo path, .glow path, .cores path { fill: none; stroke-linecap: round; }
-.halo .t-us, .halo .t-cn { stroke-width: 9; opacity: 0.16; }
-.halo .t-ally { stroke-width: 7; opacity: 0.06; }
-.halo .t-us, .halo .t-ally, .glow .t-us, .glow .t-ally { stroke: var(--blue); }
-.halo .t-cn, .glow .t-cn { stroke: var(--red); }
-.glow .t-us, .glow .t-cn { stroke-width: 3.2; opacity: 0.6; }
-.glow .t-ally { stroke-width: 2.6; opacity: 0.26; }
-.cores .t-us { stroke: var(--blue-core); stroke-width: 1.25; opacity: 0.95; }
-.cores .t-ally { stroke: var(--ally-core); stroke-width: 0.9; opacity: 0.65; }
-.cores .t-cn { stroke: var(--red-core); stroke-width: 1.2; opacity: 0.95; }
-.cores .k-leak { stroke: var(--leak-core); stroke-width: 2; stroke-dasharray: 0.01 4.5; }
-.glow .k-leak, .halo .k-leak { stroke-dasharray: 0.01 4.5; }
-.halo .k-leak { stroke-width: 8; }
-.arrows { mix-blend-mode: normal; }
-.arrows path { stroke: var(--night); stroke-width: 1.2px; stroke-linejoin: round; paint-order: stroke; }
-.arrows .t-us, .arrows .k-leak { fill: var(--blue-core); filter: drop-shadow(0 0 3px rgba(45, 125, 255, 0.95)); }
-.arrows .t-ally { fill: var(--ally-core); filter: drop-shadow(0 0 3px rgba(45, 125, 255, 0.7)); }
-.arrows .t-cn { fill: var(--red-core); filter: drop-shadow(0 0 3px rgba(255, 43, 43, 0.95)); }
-.lights circle.halo-dot { opacity: 0.9; }
-.lights circle.dot { fill: #f4f8ff; }
-.via { fill: var(--transit); pointer-events: none; }
-.pulse circle { display: none; }
-.pulse.on circle { display: block; }
-.hits path { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
-.hits path:focus-visible { outline: none; stroke: rgba(221, 231, 243, 0.18); }
-.project { fill: rgba(4, 9, 18, 0.6); stroke: var(--blue-core); stroke-width: 1.5; cursor: pointer; filter: drop-shadow(0 0 4px rgba(45, 125, 255, 0.8)); }
-.project:hover, .project:focus-visible { stroke: #fff; stroke-width: 2.2; outline: none; }
-.project.st-delayed, .project.st-announced { stroke-dasharray: 2 2; }
-
-#map.has-focus .halo path:not(.focus), #map.has-focus .glow path:not(.focus), #map.has-focus .cores path:not(.focus), #map.has-focus .arrows path:not(.focus), #map.has-focus .icons g:not(.focus) { opacity: 0.1; }
-#map.has-focus .line-labels text:not(.focus) { opacity: 0.18; }
-#map.has-focus .cores path.focus { stroke-width: 1.7; }
-#map.has-focus .glow path.focus { opacity: 0.8; }
-#map.has-active .halo path:not(.on), #map.has-active .glow path:not(.on), #map.has-active .cores path:not(.on), #map.has-active .arrows path:not(.on) { opacity: 0.04; }
-#map.has-active .halo path.on { opacity: 0.35; }
-#map.has-active .glow path.on { opacity: 0.85; }
-#map.has-active .cores path.on { opacity: 1; stroke-width: 1.9; }
-#map.has-active .cores .k-leak.on { stroke-width: 2.8; }
-#map.has-active .lights { opacity: 0.35; }
-#map.hide-projects .project, #map.hide-projects .proj-label { display: none; }
-#map.has-active .icons g:not(.on), #map.has-active .line-labels text:not(.on) { opacity: 0.15; }
-.icons circle { fill: var(--night); stroke-width: 1; }
-.icons path { fill: none; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
-.icons .k-blue circle, .icons .k-leak circle { stroke: rgba(140, 190, 255, 0.8); }
-.icons .k-blue path, .icons .k-leak path { stroke: var(--blue-core); }
-.icons .k-red circle { stroke: rgba(255, 140, 130, 0.8); }
-.icons .k-red path { stroke: var(--red-core); }
-.icons g { pointer-events: none; }
-.line-labels text { font: 500 11px var(--font-body); paint-order: stroke; stroke: var(--night); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
-.line-labels .k-blue, .line-labels .k-leak, .line-labels .proj-label { fill: #cfe4ff; }
-.line-labels .k-red { fill: #ffd2cc; }
-.line-labels .grp { font-weight: 600; letter-spacing: 0.01em; }
-#map.step-projects .project { r: 7.5; }
-#map:not(.zoomed-in) .label.zoom-only { display: none; }
-#map.moving .halo, #map.moving .glow, #map.moving .line-labels, #map.moving .pulse, #map.moving .lights .halo-dot { display: none; }
-#map.moving .country, #map.moving .arrows path, #map.moving .project { filter: none; }
-#map.moving .halo, #map.moving .glow, #map.moving .cores, #map.moving .lights { mix-blend-mode: normal; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .draw { stroke-dasharray: 1 1; animation: draw 1.5s cubic-bezier(0.3, 0.6, 0.2, 1) both; animation-delay: var(--d, 0s); }
-  .fadein { animation: fade 0.9s ease both; animation-delay: var(--d, 0s); }
-  .halo path, .glow path, .cores path { transition: opacity 0.2s ease; }
+h1, h2, h3, p { margin: 0; }
+button, select, input { color: inherit; font: inherit; }
+button, summary, select { cursor: pointer; }
+a { color: var(--accent); text-underline-offset: .15em; }
+button:disabled { cursor: default; opacity: .5; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.skip-link {
+  background: var(--panel);
+  left: 1rem;
+  padding: .6rem .85rem;
+  position: absolute;
+  top: .5rem;
+  transform: translateY(-180%);
+  z-index: 10;
 }
-@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes fade { from { opacity: 0; } }
-#map.settled .draw { stroke-dasharray: none; animation: fade 0.35s ease both; }
-#map.settled .fadein { animation: fade 0.35s ease both; }
-#map.settled .k-leak.fadein { animation: fade 0.35s ease both; }
+.skip-link:focus { transform: none; }
 
-/* overlays */
-.overlay { position: fixed; z-index: 2; }
 .head {
-  top: max(18px, env(safe-area-inset-top, 0px));
-  left: max(20px, env(safe-area-inset-left, 0px));
-  max-width: 600px;
+  align-items: center;
+  background: var(--panel);
+  border-bottom: 1px solid var(--edge);
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1.5rem;
+  justify-content: space-between;
+  padding: .9rem clamp(.75rem, 2.5vw, 2rem);
+}
+h1 { font-size: clamp(1.45rem, 3.3vw, 2rem); letter-spacing: -.045em; line-height: 1.08; }
+.snapshot { color: var(--muted); font-size: .82rem; margin-top: .24rem; }
+.controls, .tour-nav { align-items: center; display: flex; flex-wrap: wrap; gap: .4rem; }
+.btn, .toggle, .select, .zoom button, .close, .legend summary {
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  color: var(--ink);
+  display: inline-flex;
+  font-size: .84rem;
+  font-weight: 600;
+  gap: .45rem;
+  min-height: 38px;
+  padding: .45rem .7rem;
+}
+.btn:hover:not(:disabled), .toggle:hover, .zoom button:hover, .close:hover, .legend summary:hover,
+.toggle[aria-expanded="true"], .btn[aria-pressed="true"] { background: var(--subtle); }
+.btn.primary { background: #0066cc; border-color: #0066cc; color: #fff; }
+.btn.primary:hover { background: #0059b3; }
+.select { max-width: 100%; }
+.select select { max-width: 12rem; background: var(--panel); border: 0; min-width: 0; width: 100%; }
+.select:focus-within, .search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.select select:focus-visible, .search input:focus-visible { outline: none; }
+.n, .date { color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.icon { fill: none; flex: none; height: 16px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.75; width: 16px; }
+
+.tour {
+  align-items: center;
+  background: var(--panel);
+  border-bottom: 1px solid var(--edge);
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem 1.25rem;
+  justify-content: space-between;
+  padding: .65rem clamp(.75rem, 2.5vw, 2rem);
+}
+.tour-copy { max-width: 74ch; }
+.tour h2 { font-size: 1.1rem; letter-spacing: -.02em; margin: .1rem 0; }
+.tour p, .tour-meta { color: var(--muted); font-size: .84rem; }
+
+.workspace {
+  background: var(--water);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  flex: 1;
+  isolation: isolate;
+  margin: clamp(.5rem, 1.7vw, 1.35rem);
+  min-height: 300px;
+  overflow: hidden;
+  position: relative;
+}
+#map { cursor: grab; display: block; height: 100%; inset: 0; position: absolute; touch-action: none; width: 100%; }
+#map:focus-visible { outline-offset: -3px; }
+#map:active { cursor: grabbing; }
+.sphere { fill: var(--water); }
+.graticule { fill: none; stroke: var(--land-edge); stroke-opacity: .25; stroke-width: .65; }
+.country { fill: var(--land); stroke: var(--land-edge); stroke-width: .65; }
+.country.g-us { fill: var(--us-fill); }
+.country.g-ally { fill: var(--ally-fill); }
+.country.g-china { fill: var(--china-fill); }
+.country.g-partner { fill: var(--partner-fill); }
+.country.g-transit { fill: url(#hatch); }
+.country.clickable { cursor: pointer; }
+.country.clickable:hover, .country.clickable:focus-visible { outline: none; stroke: var(--ink); stroke-width: 1.5; }
+.label { fill: var(--ink); font-size: 12px; font-weight: 650; paint-order: stroke; pointer-events: none; stroke: var(--land); stroke-linejoin: round; stroke-width: 3px; }
+.cores, .arrows, .endpoints, .icons, .line-labels, .vias { pointer-events: none; }
+.t-us, .k-blue { --route: var(--blue); }
+.t-ally { --route: var(--ally); }
+.t-cn, .k-red { --route: var(--red); }
+.k-leak { --route: var(--leak); }
+.cores path { fill: none; stroke: var(--route); stroke-linecap: round; stroke-width: 1.45; }
+.cores .t-ally { stroke-width: 1.12; }
+.cores .k-leak { stroke-dasharray: 1 4; stroke-width: 1.8; }
+.arrows path { fill: var(--route); stroke: var(--water); stroke-width: .65; paint-order: stroke; }
+.endpoint { fill: var(--route, var(--ink)); stroke: var(--water); stroke-width: .65; }
+.via { fill: var(--transit); }
+.hits path { cursor: pointer; fill: none; pointer-events: stroke; stroke: transparent; stroke-width: 14; }
+.hits path:focus-visible { outline: none; stroke: var(--accent); stroke-opacity: .25; }
+.project { cursor: pointer; fill: var(--land); stroke: var(--blue); stroke-width: 1.5; }
+.project:hover, .project:focus-visible { outline: none; stroke: var(--ink); stroke-width: 2.6; }
+.project.st-delayed, .project.st-announced { stroke-dasharray: 2 2; }
+.icons circle { fill: var(--land); stroke: var(--route); stroke-width: 1; }
+.icons path { fill: none; stroke: var(--route); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.15; }
+.icons .star { fill: var(--amber); stroke: var(--land); stroke-width: .8; }
+.line-labels text { fill: var(--route, var(--blue)); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--water); stroke-linejoin: round; stroke-width: 4px; }
+#map.has-focus .cores path:not(.focus), #map.has-focus .arrows path:not(.focus), #map.has-focus .icons g:not(.focus),
+#map.has-active .cores path:not(.on), #map.has-active .arrows path:not(.on), #map.has-active .icons g:not(.on),
+#map.has-focus .line-labels text:not(.focus), #map.has-active .line-labels text:not(.on) { opacity: .19; }
+#map.has-active .cores path.on { opacity: 1; stroke-width: 2.6; }
+#map.has-active .arrows path.on { opacity: 1; }
+#map.hide-projects .project, #map.hide-projects .proj-label, #map:not(.zoomed-in) .zoom-only, #map.moving .line-labels { display: none; }
+#map.step-projects .project { r: 7.5; }
+
+.overlay { position: absolute; z-index: 2; }
+.zoom { display: flex; flex-direction: column; gap: .3rem; right: .75rem; top: .75rem; }
+.zoom button { font-size: 1.18rem; height: 40px; justify-content: center; padding: 0; width: 40px; }
+.route-key {
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  bottom: .75rem;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: .76rem;
+  gap: .3rem .8rem;
+  list-style: none;
+  margin: 0;
+  padding: .55rem .7rem;
   pointer-events: none;
+  position: absolute;
+  right: .75rem;
 }
-.eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
-h1 { font-family: var(--font-display); font-weight: 600; font-size: 36px; line-height: 1; letter-spacing: 0.01em; margin: 0 0 10px; text-wrap: balance; text-shadow: 0 0 24px rgba(45, 125, 255, 0.25); }
-.summary { margin: 0 0 6px; color: #bccadb; max-width: 62ch; text-wrap: pretty; }
-.hint { margin: 0; font-size: 12px; color: var(--muted); }
-
-.controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; pointer-events: auto; }
-.toggle, .select {
-  display: inline-flex; align-items: center; gap: 7px;
-  font: 500 12px var(--font-body); color: var(--ink);
-  background: rgba(9, 17, 30, 0.88); border: 1px solid var(--panel-edge); border-radius: 3px;
-  padding: 5px 9px; cursor: pointer;
+.route-key li { align-items: center; display: flex; gap: .38rem; }
+.workspace:has(.panel.open) .route-key { display: none; }
+.legend { bottom: .75rem; left: .75rem; max-width: calc(100% - 1.5rem); }
+.legend summary { list-style: none; width: fit-content; }
+.legend summary::-webkit-details-marker { display: none; }
+.legend summary::after { content: "⌃"; color: var(--muted); margin-left: .2rem; }
+.legend details[open] summary::after { content: "⌄"; }
+.legend-body {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  bottom: calc(100% + .4rem);
+  box-shadow: var(--shadow);
+  display: grid;
+  font-size: .8rem;
+  gap: .65rem;
+  left: 0;
+  max-height: min(50dvh, 25rem);
+  max-width: calc(100vw - 2rem);
+  overflow: auto;
+  padding: .8rem;
+  position: absolute;
+  width: 21rem;
 }
-.select { padding-right: 6px; }
-.select select { font: inherit; color: var(--ink); background: transparent; border: 0; cursor: pointer; }
-.select select option { background: #0a1322; }
-.toggle[aria-pressed="false"] { color: var(--faint); }
-.toggle[aria-pressed="false"] .sw { opacity: 0.25; }
-.toggle.list[aria-expanded="true"] { border-color: rgba(140, 190, 255, 0.6); }
-.toggle:focus-visible, .select:focus-within, .zoom button:focus-visible, .close:focus-visible, .rowbtn:focus-visible { outline: 1px solid var(--blue-core); outline-offset: 2px; }
-.toggle .n { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
-
-.sw { display: inline-block; width: 22px; height: 0; border-top: 2px solid; flex: none; }
-.sw.us { border-color: var(--blue-core); box-shadow: 0 0 6px var(--blue); }
-.sw.ally { border-color: var(--ally-core); opacity: 0.6; border-top-width: 1px; }
-.sw.cn { border-color: var(--red-core); box-shadow: 0 0 6px var(--red); }
-.sw.leak { border-top: 3px dotted var(--leak-core); }
-.sw.proj { width: 11px; height: 11px; border: 1.5px solid var(--blue-core); border-radius: 50%; }
-.sw.menu { width: 12px; border-top: 0; height: 9px; background: linear-gradient(var(--ink) 0 1.5px, transparent 1.5px 3.75px, var(--ink) 3.75px 5.25px, transparent 5.25px 7.5px, var(--ink) 7.5px 9px); }
-.fill { display: inline-block; width: 14px; height: 10px; border: 1px solid; flex: none; }
-.fill.us { background: rgba(45, 125, 255, 0.36); border-color: rgba(140, 190, 255, 0.75); }
-.fill.ally { background: rgba(45, 125, 255, 0.15); border-color: rgba(140, 190, 255, 0.4); }
-.fill.china { background: rgba(255, 43, 43, 0.27); border-color: rgba(255, 140, 130, 0.7); }
-.fill.partner { background: rgba(255, 43, 43, 0.11); border-color: rgba(255, 140, 130, 0.32); }
-.fill.transit { background: repeating-linear-gradient(45deg, rgba(154,166,182,.5) 0 1px, transparent 1px 4px), var(--land); border-color: rgba(154, 166, 182, 0.55); }
-
-.tour { pointer-events: auto; margin-top: 2px; max-width: 560px; }
-.tour-meta { display: flex; align-items: center; gap: 10px; font: 500 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.dots { display: flex; gap: 4px; }
-.dot-btn { width: 20px; height: 14px; border: 0; padding: 0; background: linear-gradient(#2a3b55, #2a3b55) center / 100% 3px no-repeat; cursor: pointer; }
-.dot-btn[aria-current="step"] { background-image: linear-gradient(var(--blue-core), var(--blue-core)); filter: drop-shadow(0 0 4px var(--blue)); }
-.dot-btn:focus-visible { outline: 1px solid var(--blue-core); outline-offset: 2px; }
-.tour h2 { font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 1.1; margin: 6px 0 4px; }
-.tour p { margin: 0; color: #bccadb; min-height: 5.8em; text-wrap: pretty; }
-.tour-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.btn { font: 500 12px var(--font-body); color: var(--ink); background: rgba(9, 17, 30, 0.88); border: 1px solid var(--panel-edge); border-radius: 3px; padding: 6px 11px; cursor: pointer; }
-.btn.primary { background: rgba(45, 125, 255, 0.2); border-color: rgba(140, 190, 255, 0.6); }
-.btn[disabled] { opacity: 0.35; cursor: default; }
-.btn[hidden] { display: none; }
-.btn:focus-visible { outline: 1px solid var(--blue-core); outline-offset: 2px; }
-.panel .btn { margin-top: 14px; }
-
-.legend {
-  right: max(20px, env(safe-area-inset-right, 0px));
-  bottom: max(18px, env(safe-area-inset-bottom, 0px));
-  background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 4px;
-  padding: 12px 14px; max-width: 300px; font-size: 12px;
+.legend h2, .panel h3, .index h3 { font-size: .86rem; font-weight: 650; }
+.legend ul, .rows { list-style: none; margin: 0; padding: 0; }
+.legend li, .legend-item { align-items: center; display: flex; gap: .55rem; }
+.legend .static { margin-top: .35rem; }
+.legend .cols { display: grid; gap: .35rem .6rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ltoggle {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  display: flex;
+  font-size: .8rem;
+  gap: .55rem;
+  min-height: 32px;
+  padding: .28rem .35rem;
+  text-align: left;
+  width: 100%;
 }
-.legend h2, .index h2 { font: 600 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
-.legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-.legend li { display: flex; align-items: center; gap: 9px; }
-.ltoggle { width: 100%; display: flex; align-items: center; gap: 9px; text-align: left; background: none; border: 0; border-radius: 3px; padding: 3px 4px; margin: 0 -4px; color: var(--ink); font: 12px var(--font-body); cursor: pointer; }
-.ltoggle:hover { background: rgba(140, 190, 255, 0.07); }
-.ltoggle:focus-visible { outline: 1px solid var(--blue-core); outline-offset: 1px; }
-.ltoggle[aria-pressed="false"] { color: var(--faint); }
-.ltoggle[aria-pressed="false"] .sws { opacity: 0.25; }
-.ltoggle .sws { display: grid; gap: 3px; width: 22px; flex: none; justify-items: start; }
-.ltoggle .n { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
-.legend .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; }
-.legend .note { color: var(--muted); font-size: 11px; margin: 0; }
-.legend summary { cursor: pointer; font: 600 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); list-style-position: inside; }
-.legend details[open] summary { margin-bottom: 8px; }
-.legend details:not([open]) .legend-body { display: none; }
-.legend:has(details:not([open])) { padding: 8px 12px; }
-.legend-body { display: grid; gap: 10px; }
-
-.zoom { top: max(18px, env(safe-area-inset-top, 0px)); right: max(20px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 4px; }
-.zoom button { width: 32px; height: 32px; font: 500 16px var(--font-mono); color: var(--ink); background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 3px; cursor: pointer; }
-.zoom button.reset { font-size: 11px; }
-
-#tip {
-  position: fixed; z-index: 4; pointer-events: none; display: none; max-width: 300px;
-  background: rgba(4, 9, 17, 0.95); border: 1px solid var(--panel-edge); border-radius: 3px;
-  padding: 6px 9px; font-size: 12px; max-width: 280px;
-}
-#tip b { display: block; font-weight: 600; }
-#tip span { color: var(--muted); font-size: 11px; }
-#tip p { margin: 3px 0 4px; color: #c9d5e3; line-height: 1.35; }
-.icons .star { fill: var(--amber); stroke: var(--night); stroke-width: 0.8; filter: drop-shadow(0 0 3px rgba(242, 180, 90, 0.8)); }
-.icons .choke circle { stroke: rgba(242, 180, 90, 0.85); }
-.star-txt { color: var(--amber); font-size: 11px; }
-.chip.choke { color: var(--amber); border-color: rgba(242, 180, 90, 0.55); }
-.legend .static { display: flex; align-items: center; gap: 9px; padding: 3px 0; }
-.key-dot { width: 22px; height: 12px; flex: none; background: radial-gradient(circle, #f4f8ff 0 1.5px, rgba(127, 179, 255, 0.7) 2px, transparent 6px); }
-.key-via { width: 22px; height: 8px; flex: none; background: radial-gradient(circle, var(--transit) 0 1.6px, transparent 2px); }
-.legend .static .star-txt { width: 22px; text-align: center; font-size: 13px; }
+.ltoggle:hover, .rowbtn:hover, .rowbtn.on { background: var(--subtle); }
+.ltoggle[aria-pressed="false"] .sws { opacity: .35; }
+.ltoggle[aria-pressed="false"] > span:nth-child(2) { text-decoration: line-through; }
+.sws { display: grid; flex: none; gap: 3px; width: 20px; }
+.ltoggle .n { margin-left: auto; }
+.sw { border-top: 2px solid var(--route); display: inline-block; flex: none; width: 20px; }
+.sw.us { --route: var(--blue); }
+.sw.ally { --route: var(--ally); border-top-width: 1px; }
+.sw.cn { --route: var(--red); }
+.sw.leak { --route: var(--leak); border-top-style: dotted; }
+.sw.proj { border: 1.5px solid var(--blue); border-radius: 50%; height: 10px; width: 10px; }
+.fill { background: var(--land); border: 1px solid var(--land-edge); border-radius: 2px; flex: none; height: 10px; width: 15px; }
+.fill.us { background: var(--us-fill); }
+.fill.ally { background: var(--ally-fill); }
+.fill.china { background: var(--china-fill); }
+.fill.partner { background: var(--partner-fill); }
+.fill.transit { background: repeating-linear-gradient(45deg, var(--land-edge) 0 1px, var(--land) 1px 4px); }
+.star-txt { color: var(--amber); }
+.legend .star-txt, .key-via { flex: none; text-align: center; width: 20px; }
+.key-via { color: var(--transit); }
 
 .drawer {
-  background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 4px;
-  overflow-y: auto; display: none; backdrop-filter: blur(6px);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  bottom: .75rem;
+  box-shadow: var(--shadow);
+  display: none;
+  max-width: calc(100% - 1.5rem);
+  overflow: hidden;
+  top: .75rem;
+  z-index: 3;
 }
-.drawer.open { display: block; }
-.panel {
-  top: max(18px, env(safe-area-inset-top, 0px));
-  right: max(20px, env(safe-area-inset-right, 0px));
-  bottom: max(18px, env(safe-area-inset-bottom, 0px));
-  width: 380px; z-index: 3; padding: 18px 20px 22px;
+.drawer.open { display: flex; flex-direction: column; }
+.panel { right: .75rem; width: 25rem; }
+.index { left: .75rem; width: 23rem; }
+.index-head { align-items: center; display: flex; justify-content: space-between; }
+.index-tools { border-bottom: 1px solid var(--edge); padding: .55rem .85rem .75rem; }
+.index h2 { font-size: 1.18rem; letter-spacing: -.025em; }
+.search {
+  align-items: center;
+  background: var(--subtle);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  display: flex;
+  gap: .45rem;
+  margin-top: .4rem;
+  padding: 0 .6rem;
 }
-.index {
-  left: max(20px, env(safe-area-inset-left, 0px));
-  bottom: max(18px, env(safe-area-inset-bottom, 0px));
-  width: 330px; padding: 14px 10px 14px 14px;
+.search input { background: transparent; border: 0; font-size: 1rem; min-height: 40px; min-width: 0; width: 100%; }
+#index-list, #panel-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: .9rem; }
+#panel-body { padding: 1rem 1rem 1.3rem; }
+.index h3 { align-items: center; color: var(--muted); display: flex; gap: .45rem; margin: .65rem 0 .25rem; }
+.index h3:first-child { margin-top: 0; }
+.empty { color: var(--muted); font-size: .88rem; padding: .5rem 0; }
+.close { border-radius: 50%; flex: none; font-size: 1.3rem; height: 42px; justify-content: center; min-height: 42px; padding: 0; width: 42px; }
+.panel .close { background: var(--panel); position: absolute; right: .6rem; top: .6rem; z-index: 1; }
+.panel .close:hover { background: var(--subtle); }
+.panel h2 { font-size: clamp(1.35rem, 3vw, 1.68rem); letter-spacing: -.035em; line-height: 1.13; margin: .25rem 2.6rem .45rem 0; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 2.7rem .5rem 0; }
+.chip { background: var(--subtle); border-radius: 5px; color: var(--muted); font-size: .72rem; font-weight: 650; padding: .16rem .4rem; }
+.chip.us, .chip.ally { color: var(--blue); }
+.chip.leak { color: var(--leak); }
+.chip.cn { color: var(--red); }
+.chip.warn, .chip.choke { color: var(--amber); }
+.route { color: var(--muted); font-size: .86rem; margin: 0 0 .85rem; }
+.panel dl { display: grid; gap: .75rem; margin: 0; }
+.panel dt { font-size: .82rem; font-weight: 650; }
+.panel dd { font-size: .91rem; margin: .15rem 0 0; overflow-wrap: anywhere; }
+.panel ol { display: grid; gap: .4rem; margin: 0; padding-left: 1.25rem; }
+.panel h3 { margin: .9rem 0 .35rem; }
+.panel .btn { margin-top: .75rem; }
+.rowbtn {
+  align-items: baseline;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  border-radius: 5px;
+  display: flex;
+  font-size: .87rem;
+  gap: .5rem;
+  min-height: 40px;
+  padding: .5rem .35rem;
+  text-align: left;
+  width: 100%;
 }
-.index-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; padding-right: 2px; }
-.index .close { position: static; }
-.index h3 { font: 600 10.5px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; display: flex; align-items: center; gap: 8px; }
-.index .empty { color: var(--muted); font-size: 12px; margin: 12px 0 0; }
-.close { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; background: none; border: 1px solid var(--panel-edge); border-radius: 3px; color: var(--muted); font-size: 16px; cursor: pointer; }
-.chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 34px 10px 0; }
-.chip { font: 500 10.5px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 6px; border-radius: 2px; border: 1px solid var(--panel-edge); color: var(--muted); }
-.chip.us, .chip.ally, .chip.leak { color: var(--blue-core); border-color: rgba(45, 125, 255, 0.55); }
-.chip.cn { color: var(--red-core); border-color: rgba(255, 43, 43, 0.55); }
-.chip.warn { color: var(--amber); border-color: rgba(242, 180, 90, 0.5); }
-.panel h2 { font-family: var(--font-display); font-weight: 600; font-size: 26px; line-height: 1.05; margin: 0 0 6px; text-wrap: balance; }
-.route { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); margin: 0 0 14px; }
-.panel dl { margin: 0; display: grid; gap: 12px; }
-.panel dt { font: 600 10.5px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
-.panel dd { margin: 0; color: #cfdae7; }
-.panel ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
-.panel a { color: #bcdcff; text-decoration-color: rgba(188, 220, 255, 0.35); text-underline-offset: 2px; }
-.panel .date { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
-.panel h3 { font: 600 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 18px 0 6px; }
-.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
-.rowbtn { width: 100%; display: flex; align-items: center; gap: 9px; text-align: left; background: none; border: 0; border-radius: 3px; color: var(--ink); font: 13px var(--font-body); padding: 5px 6px; cursor: pointer; }
-.rowbtn:hover, .rowbtn.on { background: rgba(140, 190, 255, 0.08); }
-.rowbtn .nm { flex: 1; min-width: 0; }
-.rowbtn .st { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); text-transform: uppercase; flex: none; }
+.rowbtn .sw { align-self: center; }
+.rowbtn .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rowbtn .st { color: var(--muted); flex: none; font-size: .72rem; }
+
+#tip {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  box-shadow: var(--shadow);
+  display: none;
+  font-size: .8rem;
+  max-width: min(18rem, calc(100vw - 1rem));
+  padding: .55rem .7rem;
+  pointer-events: none;
+  position: fixed;
+  z-index: 5;
+}
+#tip span { color: var(--muted); }
+#tip p { margin: .2rem 0; }
+.map-status { background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; left: 50%; max-width: calc(100% - 2rem); padding: .7rem .85rem; position: absolute; text-align: center; top: 50%; transform: translate(-50%, -50%); width: max-content; }
 
 @media (max-width: 760px) {
-  h1 { font-size: 28px; }
-  .head { right: max(16px, env(safe-area-inset-right, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); max-width: none; }
-  .tour p { font-size: 13px; min-height: 0; }
-  .tour h2 { font-size: 19px; }
-  .legend { left: max(16px, env(safe-area-inset-left, 0px)); right: auto; max-width: calc(100% - 32px); padding: 8px 10px; }
-  .legend summary { display: block; cursor: pointer; font: 600 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .legend details:not([open]) .legend-body { display: none; }
-  .legend-body { margin-top: 8px; }
-  .panel, .index { left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); width: auto; top: auto !important; bottom: max(16px, env(safe-area-inset-bottom, 0px)); max-height: 62%; }
-  .zoom { top: auto; bottom: max(16px, env(safe-area-inset-bottom, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); }
+  .head { gap: .65rem; }
+  .select { max-width: min(9rem, 100%); }
+  .select select { text-overflow: ellipsis; }
+  .workspace { border-radius: 12px; }
+  .drawer { bottom: .4rem; left: .4rem; max-height: 77%; max-width: none; right: .4rem; top: auto; width: auto; }
+  .route-key { display: none; }
+  .legend { bottom: .5rem; left: .5rem; }
+  .zoom { right: .5rem; top: .5rem; }
+  #map:not(.zoomed-in) .line-labels, #map:not(.zoomed-in) .label.secondary { display: none; }
 }
+
+@media (max-height: 640px) {
+  body { height: auto; min-height: 100dvh; }
+  .workspace { min-height: max(320px, 65dvh); }
+}
+
+@media (pointer: coarse) {
+  .btn, .toggle, .select, .zoom button, .legend summary, .ltoggle, .rowbtn { min-height: 44px; }
+  .zoom button { width: 44px; }
+}
+
 </style>
 </head>
 <body>
-<svg id="map" role="img" aria-label="World map of AI chip supply chain flows between the US, its allies and China">
-  <defs>
-    <path id="measure"></path>
-    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
-    <filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"></feGaussianBlur></filter>
-    <filter id="spark" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="3"></feGaussianBlur></filter>
-    <radialGradient id="light-blue"><stop offset="0" stop-color="#7fb3ff" stop-opacity="0.9"></stop><stop offset="0.35" stop-color="#2d7dff" stop-opacity="0.35"></stop><stop offset="1" stop-color="#2d7dff" stop-opacity="0"></stop></radialGradient>
-    <radialGradient id="light-red"><stop offset="0" stop-color="#ff9a90" stop-opacity="0.9"></stop><stop offset="0.35" stop-color="#ff2b2b" stop-opacity="0.35"></stop><stop offset="1" stop-color="#ff2b2b" stop-opacity="0"></stop></radialGradient>
-    <radialGradient id="light-mix"><stop offset="0" stop-color="#ffffff" stop-opacity="0.85"></stop><stop offset="0.35" stop-color="#c49bff" stop-opacity="0.3"></stop><stop offset="1" stop-color="#8a6bff" stop-opacity="0"></stop></radialGradient>
-    <pattern id="hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)">
-      <rect width="4" height="4" fill="#0f1b2d"></rect>
-      <line x1="0" y1="0" x2="0" y2="4" stroke="rgba(154,166,182,0.55)" stroke-width="1.2"></line>
-    </pattern>
-  </defs>
-  <g class="viewport">
-  <path class="sphere"></path>
-  <path class="graticule"></path>
-  <g class="countries"></g>
-  <g class="labels"></g>
-  <g class="halo" filter="url(#soft)"></g>
-  <g class="glow" filter="url(#blur)"></g>
-  <g class="cores"></g>
-  <g class="arrows"></g>
-  <g class="lights"></g>
-  <g class="vias"></g>
-  <g class="pulse"><circle class="spark-glow" r="6" filter="url(#spark)"></circle><circle class="spark" r="2.2" fill="#ffffff"></circle></g>
-  <g class="icons"></g>
-  <g class="projects"></g>
-  <g class="line-labels"></g>
-  <g class="hits"></g>
-  </g>
-</svg>
-<div class="vignette"></div>
-
-<header class="overlay head">
-  <p class="eyebrow">AI chip supply chain · data as of Oct 28, 2026</p>
-  <h1>Who holds the leverage in AI chips</h1>
-  <section class="tour" aria-label="Guided tour">
-    <div class="tour-meta"><span id="step-meta">Overview</span><div class="dots" id="dots"></div></div>
-    <h2 id="step-title"></h2>
-    <p id="step-text"></p>
-    <div class="tour-nav">
-      <button class="btn" id="prev">Back</button>
-      <button class="btn primary" id="next">Start the tour</button>
-      <button class="btn" id="expand-all" aria-pressed="false">Show every line</button>
-    </div>
-  </section>
+<a class="skip-link" href="#map">Skip to map</a>
+<!-- Toolbar icons from Feather v4.29.2 (MIT), Copyright (c) 2013-2023 Cole Bemis. See src/vendor/feather-LICENSE.txt. -->
+<header class="head">
+  <div>
+    <h1>Chip Leverage Map</h1>
+    <p class="snapshot">AI chip supply chain · October 28, 2026 snapshot</p>
+  </div>
   <div class="controls" role="group" aria-label="Map controls">
-    <button class="toggle list" id="t-index" aria-expanded="false" aria-controls="index"><span class="sw menu"></span>List all items <span class="n"></span></button>
+    <button class="toggle list" id="t-index" aria-expanded="false" aria-controls="index"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Browse items <span class="n"></span></button>
     <label class="select" for="cat">Type
       <select id="cat">
         <option value="all">All</option>
@@ -349,27 +404,67 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: 36px; line-h
         <option value="software">Software &amp; cloud</option>
       </select>
     </label>
+    <button class="btn" id="expand-all" type="button" aria-pressed="false">Show individual routes</button>
+    <button class="btn" id="start-tour" type="button" aria-expanded="false" aria-controls="tour">Guided tour</button>
   </div>
 </header>
+<section class="tour" id="tour" aria-label="Guided tour" hidden>
+  <div class="tour-copy">
+    <div class="tour-meta" id="step-meta"></div>
+    <h2 id="step-title" tabindex="-1"></h2>
+    <p id="step-text"></p>
+  </div>
+  <div class="tour-nav">
+    <button class="btn" id="prev" type="button">Back</button>
+    <button class="btn primary" id="next" type="button">Next</button>
+    <button class="btn" id="end-tour" type="button">End tour</button>
+  </div>
+</section>
 
-<aside class="overlay drawer index" id="index" aria-label="All items">
-  <div class="index-head"><h2>All items</h2><button class="close" id="index-close" aria-label="Close list">×</button></div>
-  <div id="index-list"></div>
-</aside>
-
+<main class="workspace" aria-label="Supply chain map">
+<svg id="map" role="group" tabindex="0" aria-label="World map of AI chip supply chain flows between the US, its allies and China">
+  <defs>
+    <path id="measure"></path>
+    <pattern id="hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)">
+      <rect width="4" height="4" fill="var(--land)"></rect>
+      <line x1="0" y1="0" x2="0" y2="4" stroke="var(--land-edge)" stroke-width="1.2"></line>
+    </pattern>
+  </defs>
+  <g class="viewport">
+  <path class="sphere"></path>
+  <path class="graticule"></path>
+  <g class="countries"></g>
+  <g class="labels"></g>
+  <g class="cores"></g>
+  <g class="arrows"></g>
+  <g class="endpoints"></g>
+  <g class="vias"></g>
+  <g class="icons"></g>
+  <g class="projects"></g>
+  <g class="line-labels"></g>
+  <g class="hits"></g>
+  </g>
+</svg>
+<p class="map-status" id="map-status" role="status">Loading map…</p>
+<noscript><p class="map-status">Enable JavaScript to explore the map.</p></noscript>
+<ul class="route-key" aria-label="Route colors">
+  <li><span class="sw us" aria-hidden="true"></span>US and allies → China</li>
+  <li><span class="sw cn" aria-hidden="true"></span>China → US</li>
+  <li><span class="sw leak" aria-hidden="true"></span>Export-control bypass</li>
+</ul>
 <aside class="overlay legend" aria-label="Legend">
-  <details open id="legend-details">
+  <details id="legend-details">
     <summary>Legend</summary>
     <div class="legend-body">
-      <h2>Lines · click to show or hide</h2>
+      <h2>Routes and projects</h2>
       <ul>
-        <li><button class="ltoggle" data-f="blue" aria-pressed="true"><span class="sws"><span class="sw us"></span><span class="sw ally"></span></span><span>To China from the US (bright) and allies (faint)</span><span class="n"></span></button></li>
-        <li><button class="ltoggle" data-f="red" aria-pressed="true"><span class="sws"><span class="sw cn"></span></span><span>From China</span><span class="n"></span></button></li>
-        <li><button class="ltoggle" data-f="leak" aria-pressed="true"><span class="sws"><span class="sw leak"></span></span><span>Got around export controls</span><span class="n"></span></button></li>
+        <li><button class="ltoggle" data-f="blue" aria-pressed="true"><span class="sws"><span class="sw us"></span><span class="sw ally"></span></span><span>US and allies → China</span><span class="n"></span></button></li>
+        <li><button class="ltoggle" data-f="red" aria-pressed="true"><span class="sws"><span class="sw cn"></span></span><span>China → US</span><span class="n"></span></button></li>
+        <li><button class="ltoggle" data-f="leak" aria-pressed="true"><span class="sws"><span class="sw leak"></span></span><span>Reported export-control bypasses</span><span class="n"></span></button></li>
         <li><button class="ltoggle" data-f="projects" aria-pressed="true"><span class="sws"><span class="sw proj"></span></span><span>New US plant or mine</span><span class="n"></span></button></li>
         <li class="static"><span class="star-txt">★</span><span>Chokepoint: one country or company makes most of it</span></li>
-        <li class="static"><span class="key-dot"></span><span>Glowing dot: where a line starts or ends</span></li>
-        <li class="static"><span class="key-via"></span><span>Small gray dot: a stop on a smuggling route</span></li>
+        <li class="static"><span class="key-via" aria-hidden="true">●</span><span>Route endpoint</span></li>
+        <li class="static"><span class="key-via" aria-hidden="true">·</span><span>Transit stop</span></li>
       </ul>
       <h2>Countries</h2>
       <div class="cols">
@@ -379,21 +474,29 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: 36px; line-h
         <span class="legend-item"><span class="fill partner"></span> China's partners</span>
         <span class="legend-item"><span class="fill transit"></span> Transit hubs</span>
       </div>
-      <p class="note">One line per item. Every card lists its sources. Smuggling cases are marked convicted, charged, alleged or reported.</p>
-    </div>
+      </div>
   </details>
 </aside>
 
 <div class="overlay zoom" role="group" aria-label="Zoom">
   <button id="zin" aria-label="Zoom in">+</button>
   <button id="zout" aria-label="Zoom out">−</button>
-  <button id="zreset" class="reset" aria-label="Reset view">⟲</button>
+  <button id="zreset" class="reset" aria-label="Reset view"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
 </div>
 
-<aside class="overlay drawer panel" id="panel" aria-live="polite">
-  <button class="close" id="close" aria-label="Close details">×</button>
+
+<aside class="overlay drawer index" id="index" aria-labelledby="index-title">
+  <div class="index-tools">
+    <div class="index-head"><h2 id="index-title">Browse items</h2><button class="close" id="index-close" type="button" aria-label="Close item list">×</button></div>
+    <label class="search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="search-items" type="search" aria-label="Search items" placeholder="Search items" autocomplete="off"></label>
+  </div>
+  <div id="index-list"></div>
+</aside>
+<aside class="overlay drawer panel" id="panel" aria-label="Details">
+  <button class="close" id="close" type="button" aria-label="Close details">×</button>
   <div id="panel-body"></div>
 </aside>
+</main>
 <div id="tip"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
@@ -404,12 +507,18 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
 </script>
 <script>
 (function () {
+  const mapStatus = document.getElementById("map-status");
+  if (!window.d3 || !window.topojson) {
+    mapStatus.textContent = "The map couldn’t load. Reload the page to try again.";
+    return;
+  }
+
   const ISO_NUM = { USA: "840", NLD: "528", JPN: "392", TWN: "158", DEU: "276", CHN: "156", SGP: "702", MYS: "458", THA: "764", HKG: "344", KOR: "410", IDN: "360", RUS: "643", MMR: "104", COD: "180" };
   const NAME_NUM = { "United States": "840", "Netherlands": "528", "Japan": "392", "Taiwan": "158", "Germany": "276", "China": "156", "Singapore": "702", "Malaysia": "458", "Thailand": "764", "China (Hong Kong)": "344", "Hong Kong": "344", "South Korea": "410", "Indonesia": "360", "Myanmar": "104", "DR Congo": "180", "Russia": "643" };
   const GROUP_LABEL = { us: "United States", ally: "US ally", china: "China", partner: "China's partner", transit: "Transit hub" };
   const STATUS_LABEL = { blocked: "Blocked", restricted: "Restricted", allowed: "Allowed", leaking: "Leaking", dependency: "Dependency" };
   const LEV_LABEL = { us: "US leverage", ally: "Allied leverage", china: "China's leverage" };
-  const KIND_LABEL = { blue: "Our leverage", red: "China's leverage", leak: "Leaks" };
+  const KIND_LABEL = { blue: "US and allies to China", red: "China to US", leak: "Export-control bypasses" };
   const CAT_LABEL = { "ai-chips": "AI chips", "chipmaking-tools": "Chipmaking tools", software: "Software", memory: "Memory", fabrication: "Chipmaking", materials: "Materials", minerals: "Minerals", "datacenter-hardware": "Data center hardware", "compute-access": "Computing access" };
   const CAT_GROUP = { "ai-chips": "chips", "datacenter-hardware": "chips", "chipmaking-tools": "making", fabrication: "making", materials: "making", memory: "memory", minerals: "minerals", software: "software", "compute-access": "software" };
   const CATG_LABEL = { chips: "Chips & data center gear", making: "Chipmaking & tools", memory: "Memory", minerals: "Minerals", software: "Software & cloud" };
@@ -427,12 +536,12 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
     ["Hong Kong", 115.6, 21.6, 2], ["Myanmar", 96, 21, 2]
   ];
   const STEPS = [
-    { title: "Overview", text: "Blue lines carry what China needs from the US (bright) and its allies (faint). Red lines carry what the US needs from China. Dotted lines got around export controls. Each line groups related items: double-click one to split it and double-click empty map to regroup, or take the tour." },
-    { title: "What only the US makes", text: "Nvidia and AMD AI chips, chip design software, and the machines that etch and inspect chips come from US companies. Most of them are blocked from China or need a license.", test: d => d.kind === "blue" && d.tier === "us" },
-    { title: "What our allies make", text: "Dutch lithography machines, Japanese tools and chemicals, Taiwan's chip factories and Korea's memory are hard for China to replace. Allied rules keep the most advanced ones out.", test: d => d.kind === "blue" && d.tier === "ally" },
-    { title: "How it leaks", text: "Servers resold through middlemen, front companies and rented cloud computing get banned chips to China anyway. Most routes pass through Taiwan and Southeast Asia. Only one case has ended in a conviction so far.", test: d => d.kind === "leak" },
-    { title: "What China holds over us", text: "China supplies most of the world's gallium and rare earth magnets, plus graphite, older chips and battery cells, and it has restricted several of these exports. A US–China truce has paused some limits, but not all.", test: d => d.kind === "red" },
-    { title: "What the US is building", text: "New US fabs, packaging plants and mineral sites aim to close these gaps. TSMC Arizona and MP Materials' rare earth mine and magnet plant already operate; most others are still being built.", projects: true }
+    { title: "Overview" },
+    { title: "US chip technology", text: "US companies supply advanced chips, design software, and tools for etching and inspection.", test: d => d.kind === "blue" && d.tier === "us" },
+    { title: "Allied suppliers", text: "The Netherlands, Japan, Taiwan, and South Korea supply lithography, chemicals, fabrication, and memory.", test: d => d.kind === "blue" && d.tier === "ally" },
+    { title: "Reported export-control bypasses", text: "Open a route to see its sources and whether the case was reported, alleged, charged, or convicted.", test: d => d.kind === "leak" },
+    { title: "Supplies from China", text: "Explore US dependencies on Chinese minerals, magnets, older chips, and battery cells.", test: d => d.kind === "red" },
+    { title: "US manufacturing projects", text: "Select a site to see what it makes, which supply gap it addresses, and its reported status.", projects: true }
   ];
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -445,6 +554,7 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
   const indexList = document.getElementById("index-list");
   const indexBtn = document.getElementById("t-index");
   const catSelect = document.getElementById("cat");
+  const searchItems = document.getElementById("search-items");
   const measureEl = document.getElementById("measure");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const narrow = () => window.innerWidth < 761;
@@ -482,7 +592,7 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
     if (mem.length < 2) continue;
     const id = "group-" + groups.length;
     const f = mem[0];
-    mem.forEach((m, j) => { m.group = id; m.delay = (0.05 * j).toFixed(2) + "s"; });
+    mem.forEach(m => { m.group = id; });
     const vias = mem.flatMap(m => m.via || []);
     const fromC = normCountry(f.from.country), toC = normCountry(f.to.country);
     const from = Object.assign(avg(mem.map(m => m.from)), { site: fromC, country: fromC });
@@ -492,7 +602,6 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
     groups.push({ id, isGroup: true, kind: f.kind, tier: f.tier, catg: f.catg, members: mem, from, to, pts, name, short: `${CATG_LABEL[f.catg]} ×${mem.length}`, chokepoint: mem.some(m => m.chokepoint) });
   }
   const lines = [...groups, ...items];
-  lines.filter(l => l.isGroup || !l.group).forEach((l, i) => { l.delay = (0.15 + i * 0.07).toFixed(2) + "s"; });
   const lineById = new Map(lines.map(l => [l.id, l]));
 
   const byNum = {};
@@ -511,7 +620,7 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
     [-128, 56], [2, 58], [100, -14]
   ] };
 
-  let W = 0, H = 0, T = d3.zoomIdentity, raf = 0, headBottom = 0;
+  let W = 0, H = 0, T = d3.zoomIdentity, raf = 0;
   const proj = d3.geoNaturalEarth1().rotate([-150, 0]);
   const tStream = d3.geoTransform({ point(x, y) { this.stream.point(T.applyX(x), T.applyY(y)); } });
   const zproj = { stream: s => proj.stream(tStream.stream(s)) };
@@ -520,41 +629,40 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
   const smooth = d3.line().curve(d3.curveCatmullRom.alpha(0.5));
 
   const gCountries = svg.select(".countries"), gLabels = svg.select(".labels");
-  const gHalo = svg.select(".halo"), gGlow = svg.select(".glow"), gCores = svg.select(".cores"), gArrows = svg.select(".arrows");
-  const gLights = svg.select(".lights"), gVias = svg.select(".vias"), gIcons = svg.select(".icons"), gProj = svg.select(".projects");
-  const gLineLabels = svg.select(".line-labels"), gHits = svg.select(".hits"), gPulse = svg.select(".pulse");
+  const gCores = svg.select(".cores"), gArrows = svg.select(".arrows");
+  const gLights = svg.select(".endpoints"), gVias = svg.select(".vias"), gIcons = svg.select(".icons"), gProj = svg.select(".projects");
+  const gLineLabels = svg.select(".line-labels"), gHits = svg.select(".hits");
 
+  const hasDetails = d => Boolean(groupById[d.id] || byNum[d.id]);
   const countries = gCountries.selectAll("path").data(world).join("path")
-    .attr("class", d => "country" + (groupById[d.id] ? " g-" + groupById[d.id] : "") + ((groupById[d.id] || byNum[d.id]) ? " clickable" : ""))
-    .on("click", (e, d) => { if (groupById[d.id] || byNum[d.id]) openCountry(d); });
+    .attr("class", d => "country" + (groupById[d.id] ? " g-" + groupById[d.id] : "") + (hasDetails(d) ? " clickable" : ""))
+    .attr("role", d => hasDetails(d) ? "button" : null)
+    .attr("tabindex", d => hasDetails(d) ? 0 : null)
+    .attr("aria-label", d => hasDetails(d) ? d.properties.name : null)
+    .on("click", (e, d) => { if (hasDetails(d)) openCountry(d); })
+    .on("keydown", (e, d) => {
+      if (hasDetails(d) && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openCountry(d); }
+    });
 
   const labels = gLabels.selectAll("text").data(LABELS).join("text")
-    .attr("class", d => "label" + (d[3] === 2 ? " zoom-only" : "")).attr("text-anchor", "middle").text(d => d[0]);
+    .attr("class", d => "label" + (d[3] === 2 ? " zoom-only" : ["United States", "China"].includes(d[0]) ? "" : " secondary")).attr("text-anchor", "middle").text(d => d[0]);
 
-  const lineAttrs = (sel, animate) => sel
-    .attr("data-kind", d => d.kind).attr("data-id", d => d.id)
-    .attr("class", d => "t-" + d.tier + " k-" + d.kind + (animate ? (d.kind === "leak" ? " fadein" : " draw") : ""))
-    .attr("pathLength", d => animate && d.kind !== "leak" ? 1 : null)
-    .style("--d", d => d.delay);
-  const halo = gHalo.selectAll("path").data(lines).join("path").call(lineAttrs, true);
-  const glow = gGlow.selectAll("path").data(lines).join("path").call(lineAttrs, true);
-  const cores = gCores.selectAll("path").data(lines).join("path").call(lineAttrs, true);
-  const arrows = gArrows.selectAll("path").data(lines).join("path")
-    .attr("class", d => "t-" + d.tier + " k-" + d.kind + " fadein").style("--d", d => (parseFloat(d.delay) + 1.35).toFixed(2) + "s");
-  const icons = gIcons.selectAll("g").data(lines).join("g")
-    .attr("class", d => "k-" + d.kind + " fadein").style("--d", d => (parseFloat(d.delay) + 0.6).toFixed(2) + "s");
+  const routeClass = d => "t-" + d.tier + " k-" + d.kind;
+  const cores = gCores.selectAll("path").data(lines).join("path").attr("class", routeClass);
+  const arrows = gArrows.selectAll("path").data(lines).join("path").attr("class", routeClass);
+  const icons = gIcons.selectAll("g").data(lines).join("g").attr("class", routeClass);
   icons.append("circle").attr("r", 7.5);
   icons.append("path").attr("transform", "translate(-6,-6)").attr("d", d => ICON[d.catg]);
   icons.filter(d => d.chokepoint).classed("choke", true).append("path").attr("class", "star")
     .attr("transform", "translate(7.5,-7.5)").attr("d", "M0,-4.6L1.2,-1.5L4.4,-1.4L1.9,0.6L2.7,3.7L0,1.9L-2.7,3.7L-1.9,0.6L-4.4,-1.4L-1.2,-1.5Z");
-  const lineSets = [halo, glow, cores, arrows, icons];
+  const lineSets = [cores, arrows, icons];
   const hits = gHits.selectAll("path").data(lines).join("path")
     .attr("data-kind", d => d.kind).attr("tabindex", 0).attr("role", "button")
     .attr("aria-label", d => d.isGroup ? `${d.name}, ${d.members.length} items` : `${d.name}, ${STATUS_LABEL[d.status] || d.status}`)
     .on("pointerenter", (e, d) => { setActive(d.id); showTip(e, d.isGroup ? d.name : (d.short_label || d.name), lineMeta(d), lineTip(d)); })
     .on("pointermove", e => moveTip(e))
     .on("pointerleave", () => { setActive(selectedId); hideTip(); })
-    .on("focus", (e, d) => setActive(d.id))
+    .on("focus", (e, d) => { if (!restoringFocus) setActive(d.id); })
     .on("blur", () => setActive(selectedId))
     .on("click", (e, d) => { clearTimeout(clickTimer); clickTimer = setTimeout(() => d.isGroup ? openGroup(d) : openItem(d), 240); })
     .on("dblclick", (e, d) => { e.preventDefault(); e.stopPropagation(); clearTimeout(clickTimer); toggleSplit(d); })
@@ -569,7 +677,6 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
   }
 
   const key = p => p.lat.toFixed(2) + "," + p.lon.toFixed(2);
-  const lightFill = e => e.kinds.size > 1 ? "url(#light-mix)" : e.kinds.has("red") ? "url(#light-red)" : "url(#light-blue)";
   function drawLights() {
     const m = new Map();
     for (const l of lines) {
@@ -580,12 +687,10 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
         m.get(k).kinds.add(l.kind === "red" ? "red" : "blue");
       }
     }
-    gLights.selectAll("g").data(Array.from(m.values()), d => d.k).join(enter => {
-      const g = enter.append("g").attr("class", "fadein").style("--d", "0.6s");
-      g.append("circle").attr("class", "halo-dot").attr("r", 9);
-      g.append("circle").attr("class", "dot").attr("r", 1.5);
-      return g;
-    }).attr("transform", d => `translate(${P(d.p)})`).select(".halo-dot").attr("fill", lightFill);
+    gLights.selectAll("circle").data(Array.from(m.values()), d => d.k).join("circle")
+      .attr("class", d => "endpoint" + (d.kinds.size > 1 ? "" : d.kinds.has("red") ? " t-cn" : " t-us"))
+      .attr("r", 2.25)
+      .attr("transform", d => `translate(${P(d.p)})`);
   }
 
   const projects = gProj.selectAll("circle").data(DATA.projects).join("circle")
@@ -598,6 +703,7 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
     .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(d); } });
 
   // state
+  let restoringFocus = false;
   let step = 0, expandAll = false, activeId = null, selectedId = null, cat = "all";
   const expanded = new Set();
   const kindOn = { blue: true, red: true, leak: true };
@@ -622,7 +728,7 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
     }
     for (const sel of [...lineSets, hits]) sel.style("display", d => shownSet.has(d.id) ? null : "none");
     const split = expandAll || expanded.size > 0;
-    expandBtn.textContent = split ? "Group all lines" : "Show every line";
+    expandBtn.textContent = split ? "Group routes" : "Show individual routes";
     expandBtn.setAttribute("aria-pressed", String(split));
     schedule();
   }
@@ -667,11 +773,11 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
         return `M${tipPt.x},${tipPt.y}L${l1[0]},${l1[1]}L${n[0]},${n[1]}L${r1[0]},${r1[1]}Z`;
       };
       let arrow = "";
-      if (L >= 24) arrow = head(L - 10, 12) + (L >= 90 ? head(L * 0.66, 9) : "");
+      if (L >= 24) arrow = head(L >= 90 ? L * 0.66 : L - 7, 8);
       const icon = at(L * 0.28);
       geom.set(l.id, { d, arrow, icon, spots: [0.5, 0.4, 0.6, 0.32, 0.7].map(t => at(L * t)), L });
     }
-    for (const sel of [halo, glow, cores, hits]) sel.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).d);
+    for (const sel of [cores, hits]) sel.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).d);
     arrows.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).arrow);
     icons.filter(d => geom.has(d.id)).attr("transform", d => { const g = geom.get(d.id).icon; return `translate(${g.x},${g.y})`; });
     drawLights();
@@ -703,13 +809,14 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
       }
     }
     const placed = [], boxes = [];
-    const panelLeft = panel.classList.contains("open") && !narrow() ? panel.getBoundingClientRect().left : W;
+    const panelLeft = panel.classList.contains("open") && !narrow() ? panel.getBoundingClientRect().left - mapEl.getBoundingClientRect().left : W;
     for (const c of cands) {
+      if (step === 0 && placed.length >= 12) break;
       const w = c.text.length * 6.1 + 6, h = 14;
       for (const [x, y] of c.spots) {
         const x0 = c.anchor === "middle" ? x - w / 2 : x - 3;
         const box = [x0, y - 11, x0 + w, y - 11 + h];
-        if (box[0] < 4 || box[2] > Math.min(W - 4, panelLeft - 6) || box[1] < headBottom || box[3] > H - 4) continue;
+        if (box[0] < 4 || box[2] > Math.min(W - 4, panelLeft - 6) || box[1] < 4 || box[3] > H - 4) continue;
         if (boxes.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
         boxes.push(box); placed.push(Object.assign({}, c, { x, y })); break;
       }
@@ -735,16 +842,21 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
     if (step === 0 && (expandAll || expanded.size)) { expandAll = false; expanded.clear(); closePanel(); }
   });
 
+  svg.on("click.dismiss", e => {
+    if (e.target.closest(".hits, .project, .country.clickable")) return;
+    clearTimeout(clickTimer);
+    if (panel.classList.contains("open")) closePanel();
+  });
+
   function layout() {
-    W = window.innerWidth; H = window.innerHeight;
+    const { width, height } = mapEl.getBoundingClientRect();
+    if (width === W && height === H) return;
+    W = width; H = height;
     svg.attr("viewBox", `0 0 ${W} ${H}`);
-    headBottom = document.querySelector(".head").getBoundingClientRect().bottom;
-    const top = Math.min(headBottom + (narrow() ? 8 : 24), H * 0.55);
-    const side = narrow() ? 8 : 20;
-    proj.fitExtent([[side, top], [W - side, H - (narrow() ? 70 : 30)]], fitPts);
+    const side = narrow() ? 14 : 36;
+    proj.fitExtent([[side, 24], [W - side, H - 34]], fitPts);
     baseT = null;
-    zoom.translateExtent([[-W * 0.25, -H * 0.25], [W * 1.25, H * 1.25]]);
-    if (!narrow()) indexEl.style.top = (headBottom + 12) + "px";
+    zoom.translateExtent([[-W * 0.35, -H * 0.25], [W * 1.35, H * 1.25]]);
     schedule();
   }
 
@@ -752,36 +864,10 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
     if (!points.length) return d3.zoomIdentity;
     const xy = points.map(p => proj([p.lon, p.lat]));
     const [x0, x1] = d3.extent(xy, d => d[0]), [y0, y1] = d3.extent(xy, d => d[1]);
-    const bx0 = narrow() ? 16 : 60, bx1 = W - (narrow() ? 16 : 360);
-    const by0 = headBottom + 40, by1 = H - (narrow() ? 80 : 50);
+    const bx0 = narrow() ? 16 : 48, bx1 = W - (narrow() ? 16 : 56);
+    const by0 = 32, by1 = H - 36;
     const k = Math.max(1, Math.min(4, 0.82 * Math.min((bx1 - bx0) / Math.max(x1 - x0, 1), (by1 - by0) / Math.max(y1 - y0, 1))));
     return d3.zoomIdentity.translate((bx0 + bx1) / 2 - k * (x0 + x1) / 2, (by0 + by1) / 2 - k * (y0 + y1) / 2).scale(k);
-  }
-
-  // traveling light along the active line
-  let pulseId = null, pulseStart = 0, pulseRaf = 0;
-  const sparkGlow = gPulse.select(".spark-glow");
-  function runPulse(id) {
-    pulseId = id;
-    cancelAnimationFrame(pulseRaf);
-    const l = id && lineById.get(id);
-    gPulse.classed("on", !!l && !reduceMotion);
-    if (!l || reduceMotion) return;
-    sparkGlow.attr("fill", l.kind === "red" ? "#ff4a3d" : "#4d95ff");
-    pulseStart = performance.now();
-    const el = cores.filter(d => d.id === id).node();
-    const stepFn = now => {
-      if (pulseId !== id) return;
-      if (el.getAttribute("d")) {
-        const L = el.getTotalLength();
-        const t = ((now - pulseStart) % 2200) / 2200;
-        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-        const pt = el.getPointAtLength(e * L);
-        gPulse.attr("transform", `translate(${pt.x},${pt.y})`).style("opacity", Math.min(1, Math.sin(Math.PI * t) * 2.2));
-      }
-      pulseRaf = requestAnimationFrame(stepFn);
-    };
-    pulseRaf = requestAnimationFrame(stepFn);
   }
 
   let focusGroup = null;
@@ -797,10 +883,9 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
     for (const sel of lineSets) sel.classed("on", d => d.id === id);
     document.querySelectorAll(".rowbtn").forEach(b => b.classList.toggle("on", b.dataset.id === id));
     applyVisibility();
-    if (id !== pulseId) runPulse(id);
   }
 
-  const lineMeta = d => d.isGroup ? `${d.members.length} items · double-click to split` : (d.chokepoint ? "★ Chokepoint · " : "") + (d.kind === "leak" ? "Got around controls" + (d.proof ? " · " + d.proof : "") : LEV_LABEL[d.leverage]) + " · " + (STATUS_LABEL[d.status] || d.status) + (step === 0 && d.group ? " · double-click to regroup" : "");
+  const lineMeta = d => d.isGroup ? `${d.members.length} items · double-click to split` : (d.chokepoint ? "★ Chokepoint · " : "") + (d.kind === "leak" ? "Export-control bypass" + (d.proof ? " · " + d.proof : "") : LEV_LABEL[d.leverage]) + " · " + (STATUS_LABEL[d.status] || d.status) + (step === 0 && d.group ? " · double-click to regroup" : "");
   function showTip(e, title, meta, body) { tip.innerHTML = `<b>${esc(title)}</b>${body ? `<p>${esc(body)}</p>` : ""}<span>${esc(meta)}</span>`; tip.style.display = "block"; moveTip(e); }
   const lineTip = d => d.isGroup ? d.members.map(m => m.short_label || shortName(m.name)).join(" · ") : d.tip;
   function moveTip(e) {
@@ -831,43 +916,65 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
       const it = lineById.get(b.dataset.id);
       b.addEventListener("pointerenter", () => setActive(it.id));
       b.addEventListener("pointerleave", () => setActive(selectedId));
-      b.addEventListener("focus", () => setActive(it.id));
+      b.addEventListener("focus", () => { if (!restoringFocus) setActive(it.id); });
       b.addEventListener("blur", () => setActive(selectedId));
-      b.addEventListener("click", () => { if (narrow()) toggleIndex(false); openItem(it); });
+      b.addEventListener("click", () => { openItem(it); });
     });
   }
   function renderIndex(visible) {
+    const query = searchItems.value.trim().toLowerCase();
+    const matching = visible.filter(d => !query || [d.name, d.from.site, d.to.site, d.from.country, d.to.country, CAT_LABEL[d.category]].join(" ").toLowerCase().includes(query));
     const html = ["blue", "red", "leak"].map(k => {
-      const arr = visible.filter(d => d.kind === k);
+      const arr = matching.filter(d => d.kind === k);
       if (!arr.length) return "";
       return `<h3><span class="sw ${k === "blue" ? "us" : k === "red" ? "cn" : "leak"}"></span>${KIND_LABEL[k]} · ${arr.length}</h3><ul class="rows">${arr.map(rowHtml).join("")}</ul>`;
     }).join("");
     indexList.innerHTML = html || `<p class="empty">No items match these filters.</p>`;
     wireRows(indexList);
   }
-  function toggleIndex(open) {
+  function toggleIndex(open, restoreFocus = false) {
+    if (open && narrow()) closePanel(false);
     indexEl.classList.toggle("open", open);
     indexBtn.setAttribute("aria-expanded", String(open));
-    if (open && narrow()) panel.classList.remove("open");
+    if (open) searchItems.focus({ preventScroll: true });
+    else if (restoreFocus) indexBtn.focus({ preventScroll: true });
   }
 
   // detail panel
   function sourcesHtml(list) {
     return `<ol>${(list || []).map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a> <span class="date">${esc(s.date || "")}</span></li>`).join("")}</ol>`;
   }
-  function openPanel(html) { panelBody.innerHTML = html; panel.classList.add("open"); panel.scrollTop = 0; if (narrow()) toggleIndex(false); }
-  function closePanel() {
+  let panelTrigger = null;
+  const closeDetails = document.getElementById("close");
+  function openPanel(html) {
+    if (!panel.classList.contains("open")) panelTrigger = document.activeElement;
+    panelBody.innerHTML = html;
+    panel.classList.add("open");
+    panelBody.scrollTop = 0;
+    if (narrow()) toggleIndex(false);
+    closeDetails.focus({ preventScroll: true });
+  }
+
+  function closePanel(restoreFocus = true) {
+    const hadFocus = panel.contains(document.activeElement);
     panel.classList.remove("open"); selectedId = null;
     setFocus(null);
     if (!expandAll) expanded.clear();
     setActive(null);
+    if (restoreFocus && hadFocus) {
+      const trigger = panelTrigger?.getClientRects().length ? panelTrigger : mapEl;
+      restoringFocus = true;
+      trigger.focus({ preventScroll: true });
+      restoringFocus = false;
+    }
+    panelTrigger = null;
   }
 
   function openItem(d) {
     if (d.group !== focusGroup) setFocus(null);
     selectedId = d.id; setActive(d.id); hideTip();
     const chips = [
-      d.kind === "leak" ? `<span class="chip leak">Got around controls</span>` : `<span class="chip ${d.tier}">${esc(LEV_LABEL[d.leverage])}</span>`,
+      d.kind === "leak" ? `<span class="chip leak">Export-control bypass</span>` : `<span class="chip ${d.tier}">${esc(LEV_LABEL[d.leverage])}</span>`,
       `<span class="chip">${esc(STATUS_LABEL[d.status] || d.status)}</span>`,
       d.proof ? `<span class="chip">${esc(d.proof)}</span>` : "",
       `<span class="chip">${esc(CAT_LABEL[d.category] || d.category)}</span>`,
@@ -898,9 +1005,9 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
     const split = expanded.has(g.id) || expandAll;
     setFocus(split && !expandAll && step === 0 ? g.id : null);
     openPanel(`
-      <div class="chips"><span class="chip ${g.kind === "leak" ? "leak" : g.tier}">${esc(g.kind === "leak" ? "Got around controls" : LEV_LABEL[g.members[0].leverage])}</span><span class="chip">${g.members.length} items</span></div>
+      <div class="chips"><span class="chip ${g.kind === "leak" ? "leak" : g.tier}">${esc(g.kind === "leak" ? "Export-control bypass" : LEV_LABEL[g.members[0].leverage])}</span><span class="chip">${g.members.length} items</span></div>
       <h2>${esc(g.name)}</h2>
-      <p class="route">${esc(g.from.site)} → ${esc(g.to.site)}. ${split ? "Split into its items. Double-click an empty spot on the map, or close this card, to group them again." : "Double-click the line to split it into its items. Hover a name to find it."}</p>
+      <p class="route">${esc(g.from.site)} → ${esc(g.to.site)}</p>
       <ul class="rows">${g.members.map(rowHtml).join("")}</ul>
       ${step === 0 ? `<button class="btn" id="regroup">${split ? "Group these lines again" : "Split into items"}</button>` : ""}`);
     wireRows(panelBody);
@@ -912,6 +1019,7 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
   }
 
   function openProject(d) {
+    setFocus(null);
     selectedId = null; setActive(null); hideTip();
     openPanel(`
       <div class="chips"><span class="chip us">US project</span><span class="chip">${esc(d.status)}</span></div>
@@ -926,6 +1034,7 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
   }
 
   function openCountry(f) {
+    setFocus(null);
     selectedId = null; setActive(null); hideTip();
     const info = countryInfo[f.id];
     const rel = byNum[f.id] || { out: [], in: [], via: [] };
@@ -943,60 +1052,83 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
   // guided tour
   const stepMeta = document.getElementById("step-meta"), stepTitle = document.getElementById("step-title"), stepText = document.getElementById("step-text");
   const prevBtn = document.getElementById("prev"), nextBtn = document.getElementById("next"), expandBtn = document.getElementById("expand-all");
-  const dots = d3.select("#dots").selectAll("button").data(STEPS).join("button")
-    .attr("class", "dot-btn").attr("aria-label", (d, i) => i ? `Step ${i}: ${d.title}` : "Overview")
-    .on("click", (e, d) => goStep(STEPS.indexOf(d)));
+  const tour = document.getElementById("tour");
+  const tourBtn = document.getElementById("start-tour");
+
+  function tourView(n) {
+    const s = STEPS[n];
+    const pts = s.projects ? DATA.projects : items.filter(d => s.test?.(d) && filterOk(d)).flatMap(d => d.pts);
+    return n === 0 ? d3.zoomIdentity : fitTo(pts);
+  }
+
   function goStep(n) {
     step = n;
-    setFocus(null);
+    closePanel(false);
     const s = STEPS[n];
-    stepMeta.textContent = n ? `Step ${n} of ${STEPS.length - 1}` : "Overview";
-    stepTitle.textContent = n ? s.title : "Click a line to see what it carries";
-    stepText.textContent = s.text;
-    prevBtn.disabled = n === 0;
-    nextBtn.textContent = n === 0 ? "Start the tour" : n === STEPS.length - 1 ? "Explore the full map" : "Next";
+    tour.hidden = n === 0;
+    tourBtn.setAttribute("aria-expanded", String(n > 0));
+    stepMeta.textContent = n ? `Step ${n} of ${STEPS.length - 1}` : "";
+    stepTitle.textContent = n ? s.title : "";
+    stepText.textContent = n ? s.text : "";
+    prevBtn.disabled = n <= 1;
+    nextBtn.textContent = n === STEPS.length - 1 ? "Return to map" : "Next";
     expandBtn.hidden = n !== 0;
-    dots.attr("aria-current", (d, i) => i === n ? "step" : null);
     mapEl.classList.toggle("step-projects", !!s.projects);
-    panel.classList.remove("open"); selectedId = null;
-    setActive(null);
-    const pts = n === 0 ? [] : s.projects ? DATA.projects : items.filter(d => s.test(d) && filterOk(d)).flatMap(d => d.pts);
-    svg.transition().duration(reduceMotion ? 0 : 900).call(zoom.transform, n === 0 ? d3.zoomIdentity : fitTo(pts));
+    layout();
+    svg.transition().duration(reduceMotion ? 0 : 400).call(zoom.transform, tourView(n));
+    if (n) stepTitle.focus({ preventScroll: true });
   }
-  prevBtn.addEventListener("click", () => goStep(Math.max(0, step - 1)));
-  nextBtn.addEventListener("click", () => goStep(step === STEPS.length - 1 ? 0 : step + 1));
+
+  function endTour() {
+    goStep(0);
+    tourBtn.focus({ preventScroll: true });
+  }
+
+  tourBtn.addEventListener("click", () => step ? endTour() : goStep(1));
+  document.getElementById("end-tour").addEventListener("click", endTour);
+  prevBtn.addEventListener("click", () => goStep(step - 1));
+  nextBtn.addEventListener("click", () => step === STEPS.length - 1 ? endTour() : goStep(step + 1));
   expandBtn.addEventListener("click", () => {
     if (expandAll || expanded.size) { expandAll = false; expanded.clear(); closePanel(); }
     else { expandAll = true; setFocus(null); }
     applyVisibility();
   });
 
-  document.getElementById("close").addEventListener("click", closePanel);
-  document.getElementById("index-close").addEventListener("click", () => toggleIndex(false));
+  closeDetails.addEventListener("click", () => closePanel());
+  document.getElementById("index-close").addEventListener("click", () => toggleIndex(false, true));
   indexBtn.addEventListener("click", () => toggleIndex(!indexEl.classList.contains("open")));
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") { if (panel.classList.contains("open")) closePanel(); else toggleIndex(false); }
+    if (e.key === "Escape") { if (panel.classList.contains("open")) closePanel(); else if (indexEl.classList.contains("open")) toggleIndex(false, true); }
   });
-  catSelect.addEventListener("change", () => { cat = catSelect.value; applyFilters(); });
+  searchItems.addEventListener("input", () => renderIndex(items.filter(filterOk)));
+  catSelect.addEventListener("change", () => {
+    cat = catSelect.value;
+    closePanel(false);
+    applyFilters();
+  });
   document.querySelectorAll("[data-f]").forEach(btn => {
     const f = btn.dataset.f;
     btn.addEventListener("click", () => {
       const on = btn.getAttribute("aria-pressed") !== "true";
       btn.setAttribute("aria-pressed", String(on));
-      if (f in kindOn) { kindOn[f] = on; applyFilters(); } else { mapEl.classList.toggle("hide-" + f, !on); schedule(); }
+      if (f in kindOn) { kindOn[f] = on; closePanel(false); applyFilters(); } else { mapEl.classList.toggle("hide-" + f, !on); schedule(); }
     });
   });
 
-  document.getElementById("zin").addEventListener("click", () => svg.transition().duration(250).call(zoom.scaleBy, 1.6));
-  document.getElementById("zout").addEventListener("click", () => svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.6));
-  document.getElementById("zreset").addEventListener("click", () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity));
+  document.getElementById("zin").addEventListener("click", () => svg.transition().duration(reduceMotion ? 0 : 200).call(zoom.scaleBy, 1.6));
+  document.getElementById("zout").addEventListener("click", () => svg.transition().duration(reduceMotion ? 0 : 200).call(zoom.scaleBy, 1 / 1.6));
+  document.getElementById("zreset").addEventListener("click", () => svg.transition().duration(reduceMotion ? 0 : 200).call(zoom.transform, d3.zoomIdentity));
 
-  if (narrow() || window.innerHeight < 900) document.getElementById("legend-details").open = false;
-  window.addEventListener("resize", () => { svg.call(zoom.transform, d3.zoomIdentity); layout(); });
+  const resizeObserver = new ResizeObserver(() => {
+    const { width, height } = mapEl.getBoundingClientRect();
+    if (width === W && height === H) return;
+    layout();
+    svg.call(zoom.transform, tourView(step));
+  });
+  resizeObserver.observe(mapEl);
   goStep(0);
-  layout();
   applyFilters();
-  setTimeout(() => mapEl.classList.add("settled"), reduceMotion ? 0 : 3500);
+  mapStatus.hidden = true;
 })();
 
 </script>

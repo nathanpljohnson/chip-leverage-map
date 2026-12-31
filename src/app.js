@@ -1,10 +1,16 @@
 (function () {
+  const mapStatus = document.getElementById("map-status");
+  if (!window.d3 || !window.topojson) {
+    mapStatus.textContent = "The map couldn’t load. Reload the page to try again.";
+    return;
+  }
+
   const ISO_NUM = { USA: "840", NLD: "528", JPN: "392", TWN: "158", DEU: "276", CHN: "156", SGP: "702", MYS: "458", THA: "764", HKG: "344", KOR: "410", IDN: "360", RUS: "643", MMR: "104", COD: "180" };
   const NAME_NUM = { "United States": "840", "Netherlands": "528", "Japan": "392", "Taiwan": "158", "Germany": "276", "China": "156", "Singapore": "702", "Malaysia": "458", "Thailand": "764", "China (Hong Kong)": "344", "Hong Kong": "344", "South Korea": "410", "Indonesia": "360", "Myanmar": "104", "DR Congo": "180", "Russia": "643" };
   const GROUP_LABEL = { us: "United States", ally: "US ally", china: "China", partner: "China's partner", transit: "Transit hub" };
   const STATUS_LABEL = { blocked: "Blocked", restricted: "Restricted", allowed: "Allowed", leaking: "Leaking", dependency: "Dependency" };
   const LEV_LABEL = { us: "US leverage", ally: "Allied leverage", china: "China's leverage" };
-  const KIND_LABEL = { blue: "Our leverage", red: "China's leverage", leak: "Leaks" };
+  const KIND_LABEL = { blue: "US and allies to China", red: "China to US", leak: "Export-control bypasses" };
   const CAT_LABEL = { "ai-chips": "AI chips", "chipmaking-tools": "Chipmaking tools", software: "Software", memory: "Memory", fabrication: "Chipmaking", materials: "Materials", minerals: "Minerals", "datacenter-hardware": "Data center hardware", "compute-access": "Computing access" };
   const CAT_GROUP = { "ai-chips": "chips", "datacenter-hardware": "chips", "chipmaking-tools": "making", fabrication: "making", materials: "making", memory: "memory", minerals: "minerals", software: "software", "compute-access": "software" };
   const CATG_LABEL = { chips: "Chips & data center gear", making: "Chipmaking & tools", memory: "Memory", minerals: "Minerals", software: "Software & cloud" };
@@ -22,12 +28,12 @@
     ["Hong Kong", 115.6, 21.6, 2], ["Myanmar", 96, 21, 2]
   ];
   const STEPS = [
-    { title: "Overview", text: "Blue lines carry what China needs from the US (bright) and its allies (faint). Red lines carry what the US needs from China. Dotted lines got around export controls. Each line groups related items: double-click one to split it and double-click empty map to regroup, or take the tour." },
-    { title: "What only the US makes", text: "Nvidia and AMD AI chips, chip design software, and the machines that etch and inspect chips come from US companies. Most of them are blocked from China or need a license.", test: d => d.kind === "blue" && d.tier === "us" },
-    { title: "What our allies make", text: "Dutch lithography machines, Japanese tools and chemicals, Taiwan's chip factories and Korea's memory are hard for China to replace. Allied rules keep the most advanced ones out.", test: d => d.kind === "blue" && d.tier === "ally" },
-    { title: "How it leaks", text: "Servers resold through middlemen, front companies and rented cloud computing get banned chips to China anyway. Most routes pass through Taiwan and Southeast Asia. Only one case has ended in a conviction so far.", test: d => d.kind === "leak" },
-    { title: "What China holds over us", text: "China supplies most of the world's gallium and rare earth magnets, plus graphite, older chips and battery cells, and it has restricted several of these exports. A US–China truce has paused some limits, but not all.", test: d => d.kind === "red" },
-    { title: "What the US is building", text: "New US fabs, packaging plants and mineral sites aim to close these gaps. TSMC Arizona and MP Materials' rare earth mine and magnet plant already operate; most others are still being built.", projects: true }
+    { title: "Overview" },
+    { title: "US chip technology", text: "US companies supply advanced chips, design software, and tools for etching and inspection.", test: d => d.kind === "blue" && d.tier === "us" },
+    { title: "Allied suppliers", text: "The Netherlands, Japan, Taiwan, and South Korea supply lithography, chemicals, fabrication, and memory.", test: d => d.kind === "blue" && d.tier === "ally" },
+    { title: "Reported export-control bypasses", text: "Open a route to see its sources and whether the case was reported, alleged, charged, or convicted.", test: d => d.kind === "leak" },
+    { title: "Supplies from China", text: "Explore US dependencies on Chinese minerals, magnets, older chips, and battery cells.", test: d => d.kind === "red" },
+    { title: "US manufacturing projects", text: "Select a site to see what it makes, which supply gap it addresses, and its reported status.", projects: true }
   ];
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -40,6 +46,7 @@
   const indexList = document.getElementById("index-list");
   const indexBtn = document.getElementById("t-index");
   const catSelect = document.getElementById("cat");
+  const searchItems = document.getElementById("search-items");
   const measureEl = document.getElementById("measure");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const narrow = () => window.innerWidth < 761;
@@ -77,7 +84,7 @@
     if (mem.length < 2) continue;
     const id = "group-" + groups.length;
     const f = mem[0];
-    mem.forEach((m, j) => { m.group = id; m.delay = (0.05 * j).toFixed(2) + "s"; });
+    mem.forEach(m => { m.group = id; });
     const vias = mem.flatMap(m => m.via || []);
     const fromC = normCountry(f.from.country), toC = normCountry(f.to.country);
     const from = Object.assign(avg(mem.map(m => m.from)), { site: fromC, country: fromC });
@@ -87,7 +94,6 @@
     groups.push({ id, isGroup: true, kind: f.kind, tier: f.tier, catg: f.catg, members: mem, from, to, pts, name, short: `${CATG_LABEL[f.catg]} ×${mem.length}`, chokepoint: mem.some(m => m.chokepoint) });
   }
   const lines = [...groups, ...items];
-  lines.filter(l => l.isGroup || !l.group).forEach((l, i) => { l.delay = (0.15 + i * 0.07).toFixed(2) + "s"; });
   const lineById = new Map(lines.map(l => [l.id, l]));
 
   const byNum = {};
@@ -106,7 +112,7 @@
     [-128, 56], [2, 58], [100, -14]
   ] };
 
-  let W = 0, H = 0, T = d3.zoomIdentity, raf = 0, headBottom = 0;
+  let W = 0, H = 0, T = d3.zoomIdentity, raf = 0;
   const proj = d3.geoNaturalEarth1().rotate([-150, 0]);
   const tStream = d3.geoTransform({ point(x, y) { this.stream.point(T.applyX(x), T.applyY(y)); } });
   const zproj = { stream: s => proj.stream(tStream.stream(s)) };
@@ -115,41 +121,40 @@
   const smooth = d3.line().curve(d3.curveCatmullRom.alpha(0.5));
 
   const gCountries = svg.select(".countries"), gLabels = svg.select(".labels");
-  const gHalo = svg.select(".halo"), gGlow = svg.select(".glow"), gCores = svg.select(".cores"), gArrows = svg.select(".arrows");
-  const gLights = svg.select(".lights"), gVias = svg.select(".vias"), gIcons = svg.select(".icons"), gProj = svg.select(".projects");
-  const gLineLabels = svg.select(".line-labels"), gHits = svg.select(".hits"), gPulse = svg.select(".pulse");
+  const gCores = svg.select(".cores"), gArrows = svg.select(".arrows");
+  const gLights = svg.select(".endpoints"), gVias = svg.select(".vias"), gIcons = svg.select(".icons"), gProj = svg.select(".projects");
+  const gLineLabels = svg.select(".line-labels"), gHits = svg.select(".hits");
 
+  const hasDetails = d => Boolean(groupById[d.id] || byNum[d.id]);
   const countries = gCountries.selectAll("path").data(world).join("path")
-    .attr("class", d => "country" + (groupById[d.id] ? " g-" + groupById[d.id] : "") + ((groupById[d.id] || byNum[d.id]) ? " clickable" : ""))
-    .on("click", (e, d) => { if (groupById[d.id] || byNum[d.id]) openCountry(d); });
+    .attr("class", d => "country" + (groupById[d.id] ? " g-" + groupById[d.id] : "") + (hasDetails(d) ? " clickable" : ""))
+    .attr("role", d => hasDetails(d) ? "button" : null)
+    .attr("tabindex", d => hasDetails(d) ? 0 : null)
+    .attr("aria-label", d => hasDetails(d) ? d.properties.name : null)
+    .on("click", (e, d) => { if (hasDetails(d)) openCountry(d); })
+    .on("keydown", (e, d) => {
+      if (hasDetails(d) && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openCountry(d); }
+    });
 
   const labels = gLabels.selectAll("text").data(LABELS).join("text")
-    .attr("class", d => "label" + (d[3] === 2 ? " zoom-only" : "")).attr("text-anchor", "middle").text(d => d[0]);
+    .attr("class", d => "label" + (d[3] === 2 ? " zoom-only" : ["United States", "China"].includes(d[0]) ? "" : " secondary")).attr("text-anchor", "middle").text(d => d[0]);
 
-  const lineAttrs = (sel, animate) => sel
-    .attr("data-kind", d => d.kind).attr("data-id", d => d.id)
-    .attr("class", d => "t-" + d.tier + " k-" + d.kind + (animate ? (d.kind === "leak" ? " fadein" : " draw") : ""))
-    .attr("pathLength", d => animate && d.kind !== "leak" ? 1 : null)
-    .style("--d", d => d.delay);
-  const halo = gHalo.selectAll("path").data(lines).join("path").call(lineAttrs, true);
-  const glow = gGlow.selectAll("path").data(lines).join("path").call(lineAttrs, true);
-  const cores = gCores.selectAll("path").data(lines).join("path").call(lineAttrs, true);
-  const arrows = gArrows.selectAll("path").data(lines).join("path")
-    .attr("class", d => "t-" + d.tier + " k-" + d.kind + " fadein").style("--d", d => (parseFloat(d.delay) + 1.35).toFixed(2) + "s");
-  const icons = gIcons.selectAll("g").data(lines).join("g")
-    .attr("class", d => "k-" + d.kind + " fadein").style("--d", d => (parseFloat(d.delay) + 0.6).toFixed(2) + "s");
+  const routeClass = d => "t-" + d.tier + " k-" + d.kind;
+  const cores = gCores.selectAll("path").data(lines).join("path").attr("class", routeClass);
+  const arrows = gArrows.selectAll("path").data(lines).join("path").attr("class", routeClass);
+  const icons = gIcons.selectAll("g").data(lines).join("g").attr("class", routeClass);
   icons.append("circle").attr("r", 7.5);
   icons.append("path").attr("transform", "translate(-6,-6)").attr("d", d => ICON[d.catg]);
   icons.filter(d => d.chokepoint).classed("choke", true).append("path").attr("class", "star")
     .attr("transform", "translate(7.5,-7.5)").attr("d", "M0,-4.6L1.2,-1.5L4.4,-1.4L1.9,0.6L2.7,3.7L0,1.9L-2.7,3.7L-1.9,0.6L-4.4,-1.4L-1.2,-1.5Z");
-  const lineSets = [halo, glow, cores, arrows, icons];
+  const lineSets = [cores, arrows, icons];
   const hits = gHits.selectAll("path").data(lines).join("path")
     .attr("data-kind", d => d.kind).attr("tabindex", 0).attr("role", "button")
     .attr("aria-label", d => d.isGroup ? `${d.name}, ${d.members.length} items` : `${d.name}, ${STATUS_LABEL[d.status] || d.status}`)
     .on("pointerenter", (e, d) => { setActive(d.id); showTip(e, d.isGroup ? d.name : (d.short_label || d.name), lineMeta(d), lineTip(d)); })
     .on("pointermove", e => moveTip(e))
     .on("pointerleave", () => { setActive(selectedId); hideTip(); })
-    .on("focus", (e, d) => setActive(d.id))
+    .on("focus", (e, d) => { if (!restoringFocus) setActive(d.id); })
     .on("blur", () => setActive(selectedId))
     .on("click", (e, d) => { clearTimeout(clickTimer); clickTimer = setTimeout(() => d.isGroup ? openGroup(d) : openItem(d), 240); })
     .on("dblclick", (e, d) => { e.preventDefault(); e.stopPropagation(); clearTimeout(clickTimer); toggleSplit(d); })
@@ -164,7 +169,6 @@
   }
 
   const key = p => p.lat.toFixed(2) + "," + p.lon.toFixed(2);
-  const lightFill = e => e.kinds.size > 1 ? "url(#light-mix)" : e.kinds.has("red") ? "url(#light-red)" : "url(#light-blue)";
   function drawLights() {
     const m = new Map();
     for (const l of lines) {
@@ -175,12 +179,10 @@
         m.get(k).kinds.add(l.kind === "red" ? "red" : "blue");
       }
     }
-    gLights.selectAll("g").data(Array.from(m.values()), d => d.k).join(enter => {
-      const g = enter.append("g").attr("class", "fadein").style("--d", "0.6s");
-      g.append("circle").attr("class", "halo-dot").attr("r", 9);
-      g.append("circle").attr("class", "dot").attr("r", 1.5);
-      return g;
-    }).attr("transform", d => `translate(${P(d.p)})`).select(".halo-dot").attr("fill", lightFill);
+    gLights.selectAll("circle").data(Array.from(m.values()), d => d.k).join("circle")
+      .attr("class", d => "endpoint" + (d.kinds.size > 1 ? "" : d.kinds.has("red") ? " t-cn" : " t-us"))
+      .attr("r", 2.25)
+      .attr("transform", d => `translate(${P(d.p)})`);
   }
 
   const projects = gProj.selectAll("circle").data(DATA.projects).join("circle")
@@ -193,6 +195,7 @@
     .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(d); } });
 
   // state
+  let restoringFocus = false;
   let step = 0, expandAll = false, activeId = null, selectedId = null, cat = "all";
   const expanded = new Set();
   const kindOn = { blue: true, red: true, leak: true };
@@ -217,7 +220,7 @@
     }
     for (const sel of [...lineSets, hits]) sel.style("display", d => shownSet.has(d.id) ? null : "none");
     const split = expandAll || expanded.size > 0;
-    expandBtn.textContent = split ? "Group all lines" : "Show every line";
+    expandBtn.textContent = split ? "Group routes" : "Show individual routes";
     expandBtn.setAttribute("aria-pressed", String(split));
     schedule();
   }
@@ -262,11 +265,11 @@
         return `M${tipPt.x},${tipPt.y}L${l1[0]},${l1[1]}L${n[0]},${n[1]}L${r1[0]},${r1[1]}Z`;
       };
       let arrow = "";
-      if (L >= 24) arrow = head(L - 10, 12) + (L >= 90 ? head(L * 0.66, 9) : "");
+      if (L >= 24) arrow = head(L >= 90 ? L * 0.66 : L - 7, 8);
       const icon = at(L * 0.28);
       geom.set(l.id, { d, arrow, icon, spots: [0.5, 0.4, 0.6, 0.32, 0.7].map(t => at(L * t)), L });
     }
-    for (const sel of [halo, glow, cores, hits]) sel.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).d);
+    for (const sel of [cores, hits]) sel.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).d);
     arrows.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).arrow);
     icons.filter(d => geom.has(d.id)).attr("transform", d => { const g = geom.get(d.id).icon; return `translate(${g.x},${g.y})`; });
     drawLights();
@@ -298,13 +301,14 @@
       }
     }
     const placed = [], boxes = [];
-    const panelLeft = panel.classList.contains("open") && !narrow() ? panel.getBoundingClientRect().left : W;
+    const panelLeft = panel.classList.contains("open") && !narrow() ? panel.getBoundingClientRect().left - mapEl.getBoundingClientRect().left : W;
     for (const c of cands) {
+      if (step === 0 && placed.length >= 12) break;
       const w = c.text.length * 6.1 + 6, h = 14;
       for (const [x, y] of c.spots) {
         const x0 = c.anchor === "middle" ? x - w / 2 : x - 3;
         const box = [x0, y - 11, x0 + w, y - 11 + h];
-        if (box[0] < 4 || box[2] > Math.min(W - 4, panelLeft - 6) || box[1] < headBottom || box[3] > H - 4) continue;
+        if (box[0] < 4 || box[2] > Math.min(W - 4, panelLeft - 6) || box[1] < 4 || box[3] > H - 4) continue;
         if (boxes.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
         boxes.push(box); placed.push(Object.assign({}, c, { x, y })); break;
       }
@@ -330,16 +334,21 @@
     if (step === 0 && (expandAll || expanded.size)) { expandAll = false; expanded.clear(); closePanel(); }
   });
 
+  svg.on("click.dismiss", e => {
+    if (e.target.closest(".hits, .project, .country.clickable")) return;
+    clearTimeout(clickTimer);
+    if (panel.classList.contains("open")) closePanel();
+  });
+
   function layout() {
-    W = window.innerWidth; H = window.innerHeight;
+    const { width, height } = mapEl.getBoundingClientRect();
+    if (width === W && height === H) return;
+    W = width; H = height;
     svg.attr("viewBox", `0 0 ${W} ${H}`);
-    headBottom = document.querySelector(".head").getBoundingClientRect().bottom;
-    const top = Math.min(headBottom + (narrow() ? 8 : 24), H * 0.55);
-    const side = narrow() ? 8 : 20;
-    proj.fitExtent([[side, top], [W - side, H - (narrow() ? 70 : 30)]], fitPts);
+    const side = narrow() ? 14 : 36;
+    proj.fitExtent([[side, 24], [W - side, H - 34]], fitPts);
     baseT = null;
-    zoom.translateExtent([[-W * 0.25, -H * 0.25], [W * 1.25, H * 1.25]]);
-    if (!narrow()) indexEl.style.top = (headBottom + 12) + "px";
+    zoom.translateExtent([[-W * 0.35, -H * 0.25], [W * 1.35, H * 1.25]]);
     schedule();
   }
 
@@ -347,36 +356,10 @@
     if (!points.length) return d3.zoomIdentity;
     const xy = points.map(p => proj([p.lon, p.lat]));
     const [x0, x1] = d3.extent(xy, d => d[0]), [y0, y1] = d3.extent(xy, d => d[1]);
-    const bx0 = narrow() ? 16 : 60, bx1 = W - (narrow() ? 16 : 360);
-    const by0 = headBottom + 40, by1 = H - (narrow() ? 80 : 50);
+    const bx0 = narrow() ? 16 : 48, bx1 = W - (narrow() ? 16 : 56);
+    const by0 = 32, by1 = H - 36;
     const k = Math.max(1, Math.min(4, 0.82 * Math.min((bx1 - bx0) / Math.max(x1 - x0, 1), (by1 - by0) / Math.max(y1 - y0, 1))));
     return d3.zoomIdentity.translate((bx0 + bx1) / 2 - k * (x0 + x1) / 2, (by0 + by1) / 2 - k * (y0 + y1) / 2).scale(k);
-  }
-
-  // traveling light along the active line
-  let pulseId = null, pulseStart = 0, pulseRaf = 0;
-  const sparkGlow = gPulse.select(".spark-glow");
-  function runPulse(id) {
-    pulseId = id;
-    cancelAnimationFrame(pulseRaf);
-    const l = id && lineById.get(id);
-    gPulse.classed("on", !!l && !reduceMotion);
-    if (!l || reduceMotion) return;
-    sparkGlow.attr("fill", l.kind === "red" ? "#ff4a3d" : "#4d95ff");
-    pulseStart = performance.now();
-    const el = cores.filter(d => d.id === id).node();
-    const stepFn = now => {
-      if (pulseId !== id) return;
-      if (el.getAttribute("d")) {
-        const L = el.getTotalLength();
-        const t = ((now - pulseStart) % 2200) / 2200;
-        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-        const pt = el.getPointAtLength(e * L);
-        gPulse.attr("transform", `translate(${pt.x},${pt.y})`).style("opacity", Math.min(1, Math.sin(Math.PI * t) * 2.2));
-      }
-      pulseRaf = requestAnimationFrame(stepFn);
-    };
-    pulseRaf = requestAnimationFrame(stepFn);
   }
 
   let focusGroup = null;
@@ -392,10 +375,9 @@
     for (const sel of lineSets) sel.classed("on", d => d.id === id);
     document.querySelectorAll(".rowbtn").forEach(b => b.classList.toggle("on", b.dataset.id === id));
     applyVisibility();
-    if (id !== pulseId) runPulse(id);
   }
 
-  const lineMeta = d => d.isGroup ? `${d.members.length} items · double-click to split` : (d.chokepoint ? "★ Chokepoint · " : "") + (d.kind === "leak" ? "Got around controls" + (d.proof ? " · " + d.proof : "") : LEV_LABEL[d.leverage]) + " · " + (STATUS_LABEL[d.status] || d.status) + (step === 0 && d.group ? " · double-click to regroup" : "");
+  const lineMeta = d => d.isGroup ? `${d.members.length} items · double-click to split` : (d.chokepoint ? "★ Chokepoint · " : "") + (d.kind === "leak" ? "Export-control bypass" + (d.proof ? " · " + d.proof : "") : LEV_LABEL[d.leverage]) + " · " + (STATUS_LABEL[d.status] || d.status) + (step === 0 && d.group ? " · double-click to regroup" : "");
   function showTip(e, title, meta, body) { tip.innerHTML = `<b>${esc(title)}</b>${body ? `<p>${esc(body)}</p>` : ""}<span>${esc(meta)}</span>`; tip.style.display = "block"; moveTip(e); }
   const lineTip = d => d.isGroup ? d.members.map(m => m.short_label || shortName(m.name)).join(" · ") : d.tip;
   function moveTip(e) {
@@ -426,43 +408,65 @@
       const it = lineById.get(b.dataset.id);
       b.addEventListener("pointerenter", () => setActive(it.id));
       b.addEventListener("pointerleave", () => setActive(selectedId));
-      b.addEventListener("focus", () => setActive(it.id));
+      b.addEventListener("focus", () => { if (!restoringFocus) setActive(it.id); });
       b.addEventListener("blur", () => setActive(selectedId));
-      b.addEventListener("click", () => { if (narrow()) toggleIndex(false); openItem(it); });
+      b.addEventListener("click", () => { openItem(it); });
     });
   }
   function renderIndex(visible) {
+    const query = searchItems.value.trim().toLowerCase();
+    const matching = visible.filter(d => !query || [d.name, d.from.site, d.to.site, d.from.country, d.to.country, CAT_LABEL[d.category]].join(" ").toLowerCase().includes(query));
     const html = ["blue", "red", "leak"].map(k => {
-      const arr = visible.filter(d => d.kind === k);
+      const arr = matching.filter(d => d.kind === k);
       if (!arr.length) return "";
       return `<h3><span class="sw ${k === "blue" ? "us" : k === "red" ? "cn" : "leak"}"></span>${KIND_LABEL[k]} · ${arr.length}</h3><ul class="rows">${arr.map(rowHtml).join("")}</ul>`;
     }).join("");
     indexList.innerHTML = html || `<p class="empty">No items match these filters.</p>`;
     wireRows(indexList);
   }
-  function toggleIndex(open) {
+  function toggleIndex(open, restoreFocus = false) {
+    if (open && narrow()) closePanel(false);
     indexEl.classList.toggle("open", open);
     indexBtn.setAttribute("aria-expanded", String(open));
-    if (open && narrow()) panel.classList.remove("open");
+    if (open) searchItems.focus({ preventScroll: true });
+    else if (restoreFocus) indexBtn.focus({ preventScroll: true });
   }
 
   // detail panel
   function sourcesHtml(list) {
     return `<ol>${(list || []).map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a> <span class="date">${esc(s.date || "")}</span></li>`).join("")}</ol>`;
   }
-  function openPanel(html) { panelBody.innerHTML = html; panel.classList.add("open"); panel.scrollTop = 0; if (narrow()) toggleIndex(false); }
-  function closePanel() {
+  let panelTrigger = null;
+  const closeDetails = document.getElementById("close");
+  function openPanel(html) {
+    if (!panel.classList.contains("open")) panelTrigger = document.activeElement;
+    panelBody.innerHTML = html;
+    panel.classList.add("open");
+    panelBody.scrollTop = 0;
+    if (narrow()) toggleIndex(false);
+    closeDetails.focus({ preventScroll: true });
+  }
+
+  function closePanel(restoreFocus = true) {
+    const hadFocus = panel.contains(document.activeElement);
     panel.classList.remove("open"); selectedId = null;
     setFocus(null);
     if (!expandAll) expanded.clear();
     setActive(null);
+    if (restoreFocus && hadFocus) {
+      const trigger = panelTrigger?.getClientRects().length ? panelTrigger : mapEl;
+      restoringFocus = true;
+      trigger.focus({ preventScroll: true });
+      restoringFocus = false;
+    }
+    panelTrigger = null;
   }
 
   function openItem(d) {
     if (d.group !== focusGroup) setFocus(null);
     selectedId = d.id; setActive(d.id); hideTip();
     const chips = [
-      d.kind === "leak" ? `<span class="chip leak">Got around controls</span>` : `<span class="chip ${d.tier}">${esc(LEV_LABEL[d.leverage])}</span>`,
+      d.kind === "leak" ? `<span class="chip leak">Export-control bypass</span>` : `<span class="chip ${d.tier}">${esc(LEV_LABEL[d.leverage])}</span>`,
       `<span class="chip">${esc(STATUS_LABEL[d.status] || d.status)}</span>`,
       d.proof ? `<span class="chip">${esc(d.proof)}</span>` : "",
       `<span class="chip">${esc(CAT_LABEL[d.category] || d.category)}</span>`,
@@ -493,9 +497,9 @@
     const split = expanded.has(g.id) || expandAll;
     setFocus(split && !expandAll && step === 0 ? g.id : null);
     openPanel(`
-      <div class="chips"><span class="chip ${g.kind === "leak" ? "leak" : g.tier}">${esc(g.kind === "leak" ? "Got around controls" : LEV_LABEL[g.members[0].leverage])}</span><span class="chip">${g.members.length} items</span></div>
+      <div class="chips"><span class="chip ${g.kind === "leak" ? "leak" : g.tier}">${esc(g.kind === "leak" ? "Export-control bypass" : LEV_LABEL[g.members[0].leverage])}</span><span class="chip">${g.members.length} items</span></div>
       <h2>${esc(g.name)}</h2>
-      <p class="route">${esc(g.from.site)} → ${esc(g.to.site)}. ${split ? "Split into its items. Double-click an empty spot on the map, or close this card, to group them again." : "Double-click the line to split it into its items. Hover a name to find it."}</p>
+      <p class="route">${esc(g.from.site)} → ${esc(g.to.site)}</p>
       <ul class="rows">${g.members.map(rowHtml).join("")}</ul>
       ${step === 0 ? `<button class="btn" id="regroup">${split ? "Group these lines again" : "Split into items"}</button>` : ""}`);
     wireRows(panelBody);
@@ -507,6 +511,7 @@
   }
 
   function openProject(d) {
+    setFocus(null);
     selectedId = null; setActive(null); hideTip();
     openPanel(`
       <div class="chips"><span class="chip us">US project</span><span class="chip">${esc(d.status)}</span></div>
@@ -521,6 +526,7 @@
   }
 
   function openCountry(f) {
+    setFocus(null);
     selectedId = null; setActive(null); hideTip();
     const info = countryInfo[f.id];
     const rel = byNum[f.id] || { out: [], in: [], via: [] };
@@ -538,58 +544,81 @@
   // guided tour
   const stepMeta = document.getElementById("step-meta"), stepTitle = document.getElementById("step-title"), stepText = document.getElementById("step-text");
   const prevBtn = document.getElementById("prev"), nextBtn = document.getElementById("next"), expandBtn = document.getElementById("expand-all");
-  const dots = d3.select("#dots").selectAll("button").data(STEPS).join("button")
-    .attr("class", "dot-btn").attr("aria-label", (d, i) => i ? `Step ${i}: ${d.title}` : "Overview")
-    .on("click", (e, d) => goStep(STEPS.indexOf(d)));
+  const tour = document.getElementById("tour");
+  const tourBtn = document.getElementById("start-tour");
+
+  function tourView(n) {
+    const s = STEPS[n];
+    const pts = s.projects ? DATA.projects : items.filter(d => s.test?.(d) && filterOk(d)).flatMap(d => d.pts);
+    return n === 0 ? d3.zoomIdentity : fitTo(pts);
+  }
+
   function goStep(n) {
     step = n;
-    setFocus(null);
+    closePanel(false);
     const s = STEPS[n];
-    stepMeta.textContent = n ? `Step ${n} of ${STEPS.length - 1}` : "Overview";
-    stepTitle.textContent = n ? s.title : "Click a line to see what it carries";
-    stepText.textContent = s.text;
-    prevBtn.disabled = n === 0;
-    nextBtn.textContent = n === 0 ? "Start the tour" : n === STEPS.length - 1 ? "Explore the full map" : "Next";
+    tour.hidden = n === 0;
+    tourBtn.setAttribute("aria-expanded", String(n > 0));
+    stepMeta.textContent = n ? `Step ${n} of ${STEPS.length - 1}` : "";
+    stepTitle.textContent = n ? s.title : "";
+    stepText.textContent = n ? s.text : "";
+    prevBtn.disabled = n <= 1;
+    nextBtn.textContent = n === STEPS.length - 1 ? "Return to map" : "Next";
     expandBtn.hidden = n !== 0;
-    dots.attr("aria-current", (d, i) => i === n ? "step" : null);
     mapEl.classList.toggle("step-projects", !!s.projects);
-    panel.classList.remove("open"); selectedId = null;
-    setActive(null);
-    const pts = n === 0 ? [] : s.projects ? DATA.projects : items.filter(d => s.test(d) && filterOk(d)).flatMap(d => d.pts);
-    svg.transition().duration(reduceMotion ? 0 : 900).call(zoom.transform, n === 0 ? d3.zoomIdentity : fitTo(pts));
+    layout();
+    svg.transition().duration(reduceMotion ? 0 : 400).call(zoom.transform, tourView(n));
+    if (n) stepTitle.focus({ preventScroll: true });
   }
-  prevBtn.addEventListener("click", () => goStep(Math.max(0, step - 1)));
-  nextBtn.addEventListener("click", () => goStep(step === STEPS.length - 1 ? 0 : step + 1));
+
+  function endTour() {
+    goStep(0);
+    tourBtn.focus({ preventScroll: true });
+  }
+
+  tourBtn.addEventListener("click", () => step ? endTour() : goStep(1));
+  document.getElementById("end-tour").addEventListener("click", endTour);
+  prevBtn.addEventListener("click", () => goStep(step - 1));
+  nextBtn.addEventListener("click", () => step === STEPS.length - 1 ? endTour() : goStep(step + 1));
   expandBtn.addEventListener("click", () => {
     if (expandAll || expanded.size) { expandAll = false; expanded.clear(); closePanel(); }
     else { expandAll = true; setFocus(null); }
     applyVisibility();
   });
 
-  document.getElementById("close").addEventListener("click", closePanel);
-  document.getElementById("index-close").addEventListener("click", () => toggleIndex(false));
+  closeDetails.addEventListener("click", () => closePanel());
+  document.getElementById("index-close").addEventListener("click", () => toggleIndex(false, true));
   indexBtn.addEventListener("click", () => toggleIndex(!indexEl.classList.contains("open")));
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") { if (panel.classList.contains("open")) closePanel(); else toggleIndex(false); }
+    if (e.key === "Escape") { if (panel.classList.contains("open")) closePanel(); else if (indexEl.classList.contains("open")) toggleIndex(false, true); }
   });
-  catSelect.addEventListener("change", () => { cat = catSelect.value; applyFilters(); });
+  searchItems.addEventListener("input", () => renderIndex(items.filter(filterOk)));
+  catSelect.addEventListener("change", () => {
+    cat = catSelect.value;
+    closePanel(false);
+    applyFilters();
+  });
   document.querySelectorAll("[data-f]").forEach(btn => {
     const f = btn.dataset.f;
     btn.addEventListener("click", () => {
       const on = btn.getAttribute("aria-pressed") !== "true";
       btn.setAttribute("aria-pressed", String(on));
-      if (f in kindOn) { kindOn[f] = on; applyFilters(); } else { mapEl.classList.toggle("hide-" + f, !on); schedule(); }
+      if (f in kindOn) { kindOn[f] = on; closePanel(false); applyFilters(); } else { mapEl.classList.toggle("hide-" + f, !on); schedule(); }
     });
   });
 
-  document.getElementById("zin").addEventListener("click", () => svg.transition().duration(250).call(zoom.scaleBy, 1.6));
-  document.getElementById("zout").addEventListener("click", () => svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.6));
-  document.getElementById("zreset").addEventListener("click", () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity));
+  document.getElementById("zin").addEventListener("click", () => svg.transition().duration(reduceMotion ? 0 : 200).call(zoom.scaleBy, 1.6));
+  document.getElementById("zout").addEventListener("click", () => svg.transition().duration(reduceMotion ? 0 : 200).call(zoom.scaleBy, 1 / 1.6));
+  document.getElementById("zreset").addEventListener("click", () => svg.transition().duration(reduceMotion ? 0 : 200).call(zoom.transform, d3.zoomIdentity));
 
-  if (narrow() || window.innerHeight < 900) document.getElementById("legend-details").open = false;
-  window.addEventListener("resize", () => { svg.call(zoom.transform, d3.zoomIdentity); layout(); });
+  const resizeObserver = new ResizeObserver(() => {
+    const { width, height } = mapEl.getBoundingClientRect();
+    if (width === W && height === H) return;
+    layout();
+    svg.call(zoom.transform, tourView(step));
+  });
+  resizeObserver.observe(mapEl);
   goStep(0);
-  layout();
   applyFilters();
-  setTimeout(() => mapEl.classList.add("settled"), reduceMotion ? 0 : 3500);
+  mapStatus.hidden = true;
 })();
