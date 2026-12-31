@@ -308,6 +308,10 @@ h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.012em; line-height:
   #map:not(.zoomed-in) .label.secondary, .sea { display: none; }
 }
 
+@media (max-width: 374px) {
+  .controls .btn { padding: 0 .55rem; }
+}
+
 @media (max-width: 760px) and (max-height: 600px) {
   .all-routes .legend { display: none; }
   .tour { padding: .8rem 1rem 1rem; }
@@ -834,7 +838,7 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
         const s = 5 + widthOf(l) * 1.6, dir = l.kind === "red" ? 1 : -1, x = dir > 0 ? lane.x1 : lane.x0;
         arrow = `M${x},${lane.y}l${-dir * s},${-s * 0.52}v${s * 1.04}Z`;
       } else if (L >= 24) arrow = head(L >= 90 ? L * 0.72 : L - 7, 5 + widthOf(l) * 1.6);
-      geom.set(l.id, { d, arrow, trace: narrow() && !lane ? d3.range(0, L, STEPS[step].phoneRows ? 5 : 10).map(at) : [], spots: [0.5, 0.4, 0.6, 0.32, 0.7].map(t => { const m = at(L * t), a = at(L * t - 8), b = at(L * t + 8); return { x: m.x, y: m.y, slope: (b.y - a.y) / (Math.abs(b.x - a.x) || 1) }; }), L });
+      geom.set(l.id, { d, arrow, trace: narrow() && !lane ? d3.range(0, L, expandAll || step && !STEPS[step].phoneRows ? 10 : 5).map(at) : [], spots: [0.5, 0.4, 0.6, 0.32, 0.7].map(t => { const m = at(L * t), a = at(L * t - 8), b = at(L * t + 8); return { x: m.x, y: m.y, slope: (b.y - a.y) / (Math.abs(b.x - a.x) || 1) }; }), L });
     }
     for (const sel of [casings, cores, hits]) sel.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).d);
     arrows.filter(d => geom.has(d.id)).attr("d", d => geom.get(d.id).arrow);
@@ -861,41 +865,80 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
   function placeCallouts(cands, geom, boxes) {
     const key = [W, H, T, topEdge(), bottomEdge(), ...cands.map(c => c.id + c.text).sort()].join();
     if (key === calloutKey) return calloutSpots;
-    const reach = lanes.size && !step ? 100 : 270;
+    const reach = lanes.size && !step ? 100 : 270, tidy = !step && !expandAll && !focusGroup, inset = tidy ? 3 : 10, half = tidy ? 1.5 : 3;
+    const tall = tidy && H < 700 ? 20 : 24;
+    const points = [...geom].flatMap(([id, g]) => g.trace.map(q => ({ id, x: q.x, y: q.y }))), rowCache = new Map();
+    const inRow = y => {
+      const k = Math.round(y);
+      if (!rowCache.has(k)) rowCache.set(k, points.filter(q => Math.abs(q.y - k) < tall / 2 + 1));
+      return rowCache.get(k);
+    };
     const options = cands.map(c => {
       const w = labelWidth(c.text, true) + 14, trace = geom.get(c.id).trace.filter(m => m.x >= 10 && m.x <= W - 10), out = [];
-      for (const f of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
+      const tried = new Set();
+      for (const f of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, ...(tidy ? [0, 0.1, 0.9, 0.99] : [])]) {
         const m = trace[Math.floor(trace.length * f)];
-        if (!m) continue;
-        for (const o of [0, ...d3.range(22, reach, 14).flatMap(v => [-v, v])]) for (const s of [0, -0.4, 0.4, -0.2, 0.2, 0.5 - 11 / w]) {
-          const y = m.y + o, x0 = Math.max(6, Math.min(W - 6 - w, m.x - w / 2 + s * w)), box = [x0 - 1, y - 12, x0 + w + 1, y + 12];
-          if (m.x < x0 + 10 || m.x > x0 + w - 10 || box[1] < topEdge() || box[3] > bottomEdge()) continue;
+        if (!m || tried.has(m)) continue;
+        tried.add(m);
+        const near = points.filter(q => q.id !== c.id && Math.abs(q.x - m.x) < 4);
+        // the home view snaps names to rows so they pack like lines of text
+        const rows = tidy ? d3.range(-m.y % (tall / 3) - tall * 9, tall * 9, tall / 3).filter(v => Math.abs(v) >= 18) : d3.range(22, reach, 14).flatMap(v => [-v, v]);
+        for (const o of [0, ...rows]) for (const s of tidy ? [0.5 - 11 / w, 0.5 - 4 / w, 4 / w - 0.5] : [0, -0.4, 0.4, -0.2, 0.2, 0.5 - 11 / w]) {
+          const y = m.y + o, x0 = Math.max(6, Math.min(W - 6 - w, m.x - w / 2 + s * w)), box = [x0 - 1, y - tall / 2, x0 + w + 1, y + tall / 2];
+          if (m.x < x0 + inset || m.x > x0 + w - inset || box[1] < topEdge() || box[3] > bottomEdge()) continue;
           const lo = Math.min(y, m.y), hi = Math.max(y, m.y);
           if (boxes.some(b => overlaps(box, b) || overlaps([m.x - 2, lo + 5, m.x + 2, hi - 5], b))) continue;
-          let cost = Math.abs(o) + Math.abs(f - 0.5) * 30;
-          for (const [id, g] of geom) for (const q of g.trace) {
-            if (q.x > box[0] && q.x < box[2] && q.y > box[1] && q.y < box[3]) cost += 14;
-            else if (id !== c.id && Math.abs(q.x - m.x) < 4 && q.y > lo && q.y < hi) cost += 25;
-          }
-          out.push({ cost, box, lead: [m.x - 3, lo, m.x + 3, hi], c: Object.assign({}, c, { box, x: m.x, y, lead: -o, shift: x0 + w / 2 - m.x }) });
+          let cost = Math.abs(o) + Math.abs(f - 0.5) * 30 + (tidy ? Math.abs(m.x - x0 - 11) * 0.5 : 0);
+          const inBox = q => q.x > box[0] && q.x < box[2] && q.y > box[1] && q.y < box[3];
+          for (const q of inRow(y)) if (inBox(q)) cost += 14;
+          for (const q of near) if (q.y > lo && q.y < hi && !inBox(q)) cost += 25;
+          out.push({ cost, box, lead: [m.x - half, lo, m.x + half, hi], c: Object.assign({}, c, { box, h: tall - 2, x: m.x, y, lead: -o, shift: x0 + w / 2 - m.x }) });
         }
       }
       return out.sort((a, b) => a.cost - b.cost);
     });
+    const clash = (a, b) => overlaps(a.box, b.box) || overlaps(a.lead, b.box) || overlaps(a.box, b.lead) || overlaps(a.lead, b.lead);
     const weight = k => 20 + live(lineById.get(cands[k].id)).length;
     let best = { n: -1 };
     const order = d3.range(cands.length), rnd = d3.randomLcg(0.5), shuffle = d3.shuffler(rnd);
-    for (let round = 0; round < 1500 && (round < 150 || best.got.length < cands.length); round++) {
+    for (let round = 0; round < (tidy ? 0 : 150); round++) {
       const got = [];
       let n = 0;
       for (const k of order) {
         const skip = round < 40 ? 0 : Math.floor(rnd() ** 2 * options[k].length * 0.6);
-        const o = options[k].find((o, i) => i >= skip && got.every(g => !overlaps(o.box, g.box) && !overlaps(o.lead, g.box) && !overlaps(o.box, g.lead) && !overlaps(o.lead, g.lead)));
+        const o = options[k].find((o, i) => i >= skip && got.every(g => !clash(o, g)));
         if (o) { got.push(o); n += weight(k); }
       }
       const cost = d3.sum(got, g => g.cost);
       if (n > best.n || (n === best.n && cost < best.cost)) best = { n, cost, got };
       shuffle(order);
+    }
+    // still short of names: place them one by one, moving earlier ones that are in the way, then pull each as close as it can get
+    if (!best.got || best.got.length < cands.length) {
+      const all = d3.range(cands.length).filter(k => options[k].length), at = new Map();
+      const keep = () => {
+        const got = [...at.values()], n = d3.sum(at.keys(), weight), cost = d3.sum(got, g => g.cost);
+        if (n > best.n || (n === best.n && cost < best.cost)) best = { n, cost, got };
+      };
+      let queue = [...all], stay = cands.map(() => 60);
+      for (let i = 0, fits = 0; i < 2000 && fits < 4 && queue.length; i++) {
+        if (!fits && i && i % 120 === 0) { at.clear(); queue = shuffle([...all]); stay = cands.map(() => 60); }
+        const k = queue.shift();
+        let pick, low = Infinity;
+        for (const o of options[k]) {
+          if (o.cost * 0.1 >= low) break;
+          let c = o.cost * 0.1 + rnd() * 60;
+          for (const [q, g] of at) if (c < low && clash(o, g)) c += stay[q];
+          if (c < low) { low = c; pick = o; }
+        }
+        for (const [q, g] of at) if (clash(pick, g)) { at.delete(q); queue.push(q); stay[q] += 60; }
+        at.set(k, pick);
+        if (queue.length) { keep(); continue; }
+        for (let j = 0; j < 3; j++) for (const k of all) at.set(k, options[k].find(o => all.every(q => q === k || !clash(o, at.get(q)))));
+        keep();
+        fits++;
+        for (const k of shuffle([...all]).slice(0, 5)) { at.delete(k); queue.push(k); }
+      }
     }
     calloutKey = key;
     return calloutSpots = best.got.map(g => g.c);
@@ -912,7 +955,7 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
       const isFocus = l => !!focusGroup && l.group === focusGroup;
       const order = [...shown].sort((a, b) => (b.id === activeId) - (a.id === activeId) || isFocus(b) - isFocus(a) || size(b) - size(a) || geom.get(b.id).L - geom.get(a.id).L);
       for (const l of order) {
-        if (step === 0 && !expandAll && !focusGroup && l.id !== activeId && geom.get(l.id).L < (narrow() ? 46 : 170)) continue;
+        if (step === 0 && !expandAll && !focusGroup && l.id !== activeId && !narrow() && geom.get(l.id).L < 170) continue;
         if (expandAll && !focusGroup && !lanes.has(l.id) && l.id !== activeId && geom.get(l.id).L < 240) continue;
         const text = labelText(l), lane = lanes.get(l.id);
         const cls = "k-" + l.kind + " t-" + l.tier + (l.isGroup ? " grp" : "") + (isFocus(l) ? " focus" : "");
@@ -936,9 +979,11 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
     const minor = [];
     labels.style("display", null).each(function (l) {
       if (getComputedStyle(this).display === "none") return;
-      const [px, y] = P({ lon: l[1], lat: l[2] }), w = labelWidth(l[0]) + (narrow() ? 8 : 0);
+      // phones' home view: keep the name clear of the pointers rising from China's coast
+      const west = l[0] === "China" && narrow() && !step ? 14 : 0, at = P({ lon: l[1], lat: l[2] })[0];
+      const [px, y] = P({ lon: l[1] - west, lat: l[2] }), w = labelWidth(l[0]) + (narrow() ? 8 : 0);
       const x = px < 0 || px > W ? px : Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, px)), box = [x - w / 2, y - 11, x + w / 2, y + 4];
-      this.setAttribute("x", x - px);
+      this.setAttribute("x", x - at);
       if (narrow() && boxes.concat(minor.map(m => m.box)).some(b => overlaps(box, b))) this.style.display = "none";
       else if (narrow() && this.classList.contains("secondary")) minor.push({ el: this, box });
       else boxes.push(box);
@@ -963,7 +1008,7 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
         boxes.push(box); placed.push(Object.assign({}, c, { x, y, lead })); break;
       }
     }
-    if (callouts.length) placed.push(...placeCallouts(callouts.slice(0, 12), geom, boxes));
+    if (callouts.length) placed.push(...placeCallouts(callouts.slice(0, 13), geom, boxes));
     for (const { el, box } of minor) if (placed.some(p => p.box && overlaps(p.box, box))) el.style.display = "none";
     gLineLabels.selectAll("g").data(placed, d => d.id).join(enter => {
       const g = enter.append("g").on("click", (e, d) => { const l = lineById.get(d.id); if (l) l.isGroup ? openGroup(l) : openItem(l); });
@@ -1290,6 +1335,7 @@ const WORLD = {"type":"Topology","objects":{"countries":{"type":"GeometryCollect
   searchItems.addEventListener("input", () => renderIndex(items.filter(filterOk)));
   catSelect.addEventListener("change", () => {
     cat = catSelect.value;
+    layout();
     closePanel(false);
     applyFilters();
   });
