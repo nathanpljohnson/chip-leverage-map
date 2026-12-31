@@ -57,7 +57,7 @@
     { title: "Overview" },
     { title: "US chip technology", text: "US companies supply advanced chips, design software, and tools for etching and inspection.", test: d => d.kind === "blue" && d.tier === "us" },
     { title: "Allied suppliers", text: "The Netherlands, Japan, Taiwan, and South Korea supply lithography, chemicals, fabrication, and memory.", groupOnPhones: true, test: d => d.kind === "blue" && d.tier === "ally" },
-    { title: "Reported export-control bypasses", text: "Open a route to see its sources and whether the case was reported, alleged, charged, or convicted.", test: d => d.kind === "leak" },
+    { title: "Reported export-control bypasses", text: "Open a route to see its sources and whether the case was reported, alleged, charged, or convicted.", groupWhenShort: true, test: d => d.kind === "leak" },
     { title: "Supplies from China", text: "Explore US dependencies on Chinese minerals, magnets, older chips, and battery cells.", test: d => d.kind === "red" },
     { title: "US manufacturing projects", text: "Select a site to see what it makes, which supply gap it addresses, and its reported status.", projects: true }
   ];
@@ -238,7 +238,7 @@
     if (step > 0) {
       const s = STEPS[step];
       if (!s.test || !s.test(d)) return false;
-      if (!s.groupOnPhones || !narrow()) return !d.isGroup;
+      if (!narrow() || !(s.groupOnPhones || s.groupWhenShort && H < 700)) return !d.isGroup;
     }
     if (d.isGroup) return !expandAll && !expanded.has(d.id);
     return !d.group || expandAll || expanded.has(d.group);
@@ -308,7 +308,9 @@
       return d3.least(orders, o => inversions(o, asiaY, 10) + inversions(o, usY, 10));
     }).filter(a => a.length);
     const gap = narrow() ? 0.4 : 0.8, slots = set.length - 1 + (kinds.length - 1) * gap;
-    const top = topEdge() + 16, bottom = bottomEdge() - 4;
+    // on phones, leave a row above or below the lanes for each route that isn't one
+    const spare = STEPS[step].groupWhenShort && narrow() ? Math.min(3, lines.filter(l => shownSet.has(l.id) && !isPacific(l)).length) : 0;
+    const top = topEdge() + 16 + 31 * Math.ceil(spare / 2), bottom = bottomEdge() - (spare > 1 ? 44 : 4);
     const pitch = Math.min(31, (bottom - top) / Math.max(slots, 1));
     const mid = d3.mean(set, l => (asiaY(l) + usY(l)) / 2);
     let y = Math.max(top, Math.min(bottom - pitch * slots, mid - pitch * slots / 2));
@@ -407,7 +409,7 @@
   function placeCallouts(cands, geom, boxes) {
     const key = [W, H, T, topEdge(), bottomEdge(), ...cands.map(c => c.id + c.text).sort()].join();
     if (key === calloutKey) return calloutSpots;
-    const reach = lanes.size && !step ? 100 : 240;
+    const reach = lanes.size && !step ? 100 : 270;
     const options = cands.map(c => {
       const w = labelWidth(c.text, true) + 14, trace = geom.get(c.id).trace.filter(m => m.x >= 10 && m.x <= W - 10), out = [];
       for (const f of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
@@ -417,7 +419,7 @@
           const y = m.y + o, x0 = Math.max(6, Math.min(W - 6 - w, m.x - w / 2 + s * w)), box = [x0 - 1, y - 12, x0 + w + 1, y + 12];
           if (m.x < x0 + 10 || m.x > x0 + w - 10 || box[1] < topEdge() || box[3] > bottomEdge()) continue;
           const lo = Math.min(y, m.y), hi = Math.max(y, m.y);
-          if (boxes.some(b => overlaps(box, b) || overlaps([m.x - 2, lo, m.x + 2, hi], b))) continue;
+          if (boxes.some(b => overlaps(box, b) || overlaps([m.x - 2, lo + 5, m.x + 2, hi - 5], b))) continue;
           let cost = Math.abs(o) + Math.abs(f - 0.5) * 30;
           for (const [id, g] of geom) for (const q of g.trace) {
             if (q.x > box[0] && q.x < box[2] && q.y > box[1] && q.y < box[3]) cost += 14;
@@ -855,6 +857,7 @@
     const { width, height } = mapEl.getBoundingClientRect();
     if (width === W && height === H && head.offsetHeight === insetTop) return;
     layout();
+    applyVisibility();
     svg.call(zoom.transform, tourView(step));
   });
   resizeObserver.observe(mapEl);

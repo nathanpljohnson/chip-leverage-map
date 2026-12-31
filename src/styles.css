@@ -291,6 +291,7 @@ h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.012em; line-height:
   .touring :is(.legend, .zoom) { display: none; }
   .panel { max-height: 50%; }
   body:has(.panel.open) .controls { visibility: hidden; }
+  body:has(.drawer.open) .tour { display: none; }
   body:has(.panel.open) .head::before { bottom: auto; height: 84px; }
   .line-labels text { font-size: 11px; }
   #map:not(.has-focus) .line-labels rect, .line-labels .focus rect { cursor: pointer; pointer-events: all; }
