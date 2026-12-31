@@ -198,9 +198,11 @@
   let step = 0, expandAll = false, activeId = null, selectedId = null, cat = "all";
   const expanded = new Set();
   const kindOn = { blue: true, red: true, leak: true };
+  let projectsOn = true;
   let shownSet = new Set();
 
   const filterOk = d => (cat === "all" || d.catg === cat) && kindOn[d.kind];
+  const listedProjects = () => cat === "all" && projectsOn ? DATA.projects : [];
   function baseShown(d) {
     if (d.isGroup ? !live(d).length : !filterOk(d)) return false;
     if (step > 0) return !d.isGroup && !!STEPS[step].test && STEPS[step].test(d);
@@ -407,15 +409,21 @@
       btn.querySelector(".n").textContent = f === "projects" ? DATA.projects.length : items.filter(d => d.kind === f && (cat === "all" || d.catg === cat)).length;
     });
     const visible = items.filter(filterOk);
-    indexBtn.querySelector(".n").textContent = visible.length;
+    indexBtn.querySelector(".n").textContent = visible.length + listedProjects().length;
     renderIndex(visible);
     applyVisibility();
   }
   function rowHtml(it) {
     return `<li><button class="rowbtn" data-id="${esc(it.id)}"><span class="sw ${it.kind === "leak" ? "leak" : it.tier}"></span><span class="nm">${esc(it.name)}${it.chokepoint ? ` <span class="star-txt" title="Chokepoint">★</span>` : ""}</span><span class="st">${esc(STATUS_LABEL[it.status] || it.status)}</span></button></li>`;
   }
+  function projectRowHtml(p) {
+    return `<li><button class="rowbtn" data-project="${esc(p.id)}"><span class="sw proj"></span><span class="nm">${esc(p.name)}</span><span class="st">${esc(p.status[0].toUpperCase() + p.status.slice(1))}</span></button></li>`;
+  }
   function wireRows(root) {
-    root.querySelectorAll(".rowbtn").forEach(b => {
+    root.querySelectorAll("[data-project]").forEach(b => {
+      b.addEventListener("click", () => openProject(DATA.projects.find(p => p.id === b.dataset.project)));
+    });
+    root.querySelectorAll(".rowbtn[data-id]").forEach(b => {
       const it = lineById.get(b.dataset.id);
       b.addEventListener("pointerenter", () => setActive(it.id));
       b.addEventListener("pointerleave", () => setActive(selectedId));
@@ -427,11 +435,12 @@
   function renderIndex(visible) {
     const query = searchItems.value.trim().toLowerCase();
     const matching = visible.filter(d => !query || [d.name, d.from.site, d.to.site, d.from.country, d.to.country, CAT_LABEL[d.category]].join(" ").toLowerCase().includes(query));
+    const sites = listedProjects().filter(p => !query || [p.name, p.company, p.site, p.what, "United States"].join(" ").toLowerCase().includes(query));
     const html = ["blue", "red", "leak"].map(k => {
       const arr = matching.filter(d => d.kind === k);
       if (!arr.length) return "";
       return `<h3><span class="sw ${k === "blue" ? "us" : k === "red" ? "cn" : "leak"}"></span>${KIND_LABEL[k]} · ${arr.length}</h3><ul class="rows">${arr.map(rowHtml).join("")}</ul>`;
-    }).join("");
+    }).join("") + (sites.length ? `<h3><span class="sw proj"></span>US manufacturing projects · ${sites.length}</h3><ul class="rows">${sites.map(projectRowHtml).join("")}</ul>` : "");
     indexList.innerHTML = html || `<p class="empty">No items match these filters.</p>`;
     wireRows(indexList);
   }
@@ -610,7 +619,7 @@
     btn.addEventListener("click", () => {
       const on = btn.getAttribute("aria-pressed") !== "true";
       btn.setAttribute("aria-pressed", String(on));
-      if (f in kindOn) { kindOn[f] = on; closePanel(false); applyFilters(); } else { mapEl.classList.toggle("hide-" + f, !on); schedule(); }
+      if (f in kindOn) { kindOn[f] = on; closePanel(false); applyFilters(); } else { projectsOn = on; mapEl.classList.toggle("hide-" + f, !on); applyFilters(); }
     });
   });
 
