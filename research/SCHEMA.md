@@ -6,7 +6,7 @@ Each research file is a JSON array of items. One item = one line on the map.
 {
   "id": "kebab-case-unique-id",
   "name": "Short display name, e.g. 'EUV lithography machines'",
-  "category": "ai-chips | chipmaking-tools | software | memory | fabrication | materials | minerals | datacenter-hardware | compute-access",
+  "category": "ai-chips | chipmaking-tools | software | memory | fabrication | materials | minerals | magnets-batteries | datacenter-hardware | compute-access",
   "leverage": "us | ally | china",
   "line_style": "solid | dotted",
   "from": { "site": "Specific facility or HQ, e.g. 'ASML HQ, Veldhoven'", "country": "Netherlands", "lat": 51.41, "lon": 5.45 },

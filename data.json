@@ -2021,7 +2021,7 @@
   {
    "id": "rare-earth-magnets",
    "name": "Rare earth permanent magnets",
-   "category": "datacenter-hardware",
+   "category": "magnets-batteries",
    "leverage": "china",
    "line_style": "solid",
    "from": {
@@ -2140,7 +2140,7 @@
   {
    "id": "li-ion-cells",
    "name": "Lithium-ion battery cells and cathode tech",
-   "category": "datacenter-hardware",
+   "category": "magnets-batteries",
    "leverage": "china",
    "line_style": "solid",
    "from": {

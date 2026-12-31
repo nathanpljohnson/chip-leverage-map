@@ -11,9 +11,9 @@
   const STATUS_LABEL = { blocked: "Blocked", restricted: "Restricted", allowed: "Allowed", leaking: "Leaking", "partly-stopped": "Partly stopped", dependency: "Dependency" };
   const LEV_LABEL = { us: "US leverage", ally: "Allied leverage", china: "China's leverage" };
   const KIND_LABEL = { blue: "US and allies to China", red: "China to US", leak: "Export-control bypasses" };
-  const CAT_LABEL = { "ai-chips": "AI chips", "chipmaking-tools": "Chipmaking tools", software: "Software", memory: "Memory", fabrication: "Chipmaking", materials: "Materials", minerals: "Minerals", "datacenter-hardware": "Data center hardware", "compute-access": "Computing access" };
-  const CAT_GROUP = { "ai-chips": "chips", "datacenter-hardware": "chips", "chipmaking-tools": "making", fabrication: "making", materials: "making", memory: "memory", minerals: "minerals", software: "software", "compute-access": "software" };
-  const CATG_LABEL = { chips: "Chips & data center gear", making: "Chipmaking & tools", memory: "Memory", minerals: "Minerals", software: "Software & cloud" };
+  const CAT_LABEL = { "ai-chips": "AI chips", "chipmaking-tools": "Chipmaking tools", software: "Software", memory: "Memory", fabrication: "Chipmaking", materials: "Materials", minerals: "Minerals", "magnets-batteries": "Magnets & batteries", "datacenter-hardware": "Data center hardware", "compute-access": "Computing access" };
+  const CAT_GROUP = { "ai-chips": "chips", "datacenter-hardware": "chips", "chipmaking-tools": "making", fabrication: "making", materials: "making", memory: "memory", minerals: "minerals", "magnets-batteries": "minerals", software: "software", "compute-access": "software" };
+  const CATG_LABEL = { chips: "Chips & data center gear", making: "Chipmaking & tools", memory: "Memory", minerals: "Minerals & batteries", software: "Software & cloud" };
   const ICON = {
     chips: "M8.2 5H15.8A3.2 3.2 0 0 1 19 8.2V15.8A3.2 3.2 0 0 1 15.8 19H8.2A3.2 3.2 0 0 1 5 15.8V8.2A3.2 3.2 0 0 1 8.2 5ZM9.5 3L9.5 7A0.9 0.9 0 0 1 7.7 7L7.7 3A0.9 0.9 0 0 1 9.5 3ZM9.5 17L9.5 21A0.9 0.9 0 0 1 7.7 21L7.7 17A0.9 0.9 0 0 1 9.5 17ZM3 7.7L7 7.7A0.9 0.9 0 0 1 7 9.5L3 9.5A0.9 0.9 0 0 1 3 7.7ZM17 7.7L21 7.7A0.9 0.9 0 0 1 21 9.5L17 9.5A0.9 0.9 0 0 1 17 7.7ZM12.9 3L12.9 7A0.9 0.9 0 0 1 11.1 7L11.1 3A0.9 0.9 0 0 1 12.9 3ZM12.9 17L12.9 21A0.9 0.9 0 0 1 11.1 21L11.1 17A0.9 0.9 0 0 1 12.9 17ZM3 11.1L7 11.1A0.9 0.9 0 0 1 7 12.9L3 12.9A0.9 0.9 0 0 1 3 11.1ZM17 11.1L21 11.1A0.9 0.9 0 0 1 21 12.9L17 12.9A0.9 0.9 0 0 1 17 11.1ZM16.3 3L16.3 7A0.9 0.9 0 0 1 14.5 7L14.5 3A0.9 0.9 0 0 1 16.3 3ZM16.3 17L16.3 21A0.9 0.9 0 0 1 14.5 21L14.5 17A0.9 0.9 0 0 1 16.3 17ZM3 14.5L7 14.5A0.9 0.9 0 0 1 7 16.3L3 16.3A0.9 0.9 0 0 1 3 14.5ZM17 14.5L21 14.5A0.9 0.9 0 0 1 21 16.3L17 16.3A0.9 0.9 0 0 1 17 14.5ZM10.4 9A1.4 1.4 0 0 0 9 10.4V13.6A1.4 1.4 0 0 0 10.4 15H13.6A1.4 1.4 0 0 0 15 13.6V10.4A1.4 1.4 0 0 0 13.6 9Z",
     making: "M9.18 5.14Q10.19 4.72 10.29 3.63L10.31 3.42Q10.44 2.12 11.74 2.12L12.26 2.12Q13.56 2.12 13.69 3.42L13.71 3.63Q13.81 4.72 14.82 5.14L14.85 5.15Q15.87 5.57 16.72 4.87L16.87 4.74Q17.88 3.91 18.8 4.83L19.17 5.2Q20.09 6.12 19.26 7.13L19.13 7.28Q18.43 8.13 18.85 9.15L18.86 9.18Q19.28 10.19 20.37 10.29L20.58 10.31Q21.88 10.44 21.88 11.74L21.88 12.26Q21.88 13.56 20.58 13.69L20.37 13.71Q19.28 13.81 18.86 14.82L18.85 14.85Q18.43 15.87 19.13 16.72L19.26 16.87Q20.09 17.88 19.17 18.8L18.8 19.17Q17.88 20.09 16.87 19.26L16.72 19.13Q15.87 18.43 14.85 18.85L14.82 18.86Q13.81 19.28 13.71 20.37L13.69 20.58Q13.56 21.88 12.26 21.88L11.74 21.88Q10.44 21.88 10.31 20.58L10.29 20.37Q10.19 19.28 9.18 18.86L9.15 18.85Q8.13 18.43 7.28 19.13L7.13 19.26Q6.12 20.09 5.2 19.17L4.83 18.8Q3.91 17.88 4.74 16.87L4.87 16.72Q5.57 15.87 5.15 14.85L5.14 14.82Q4.72 13.81 3.63 13.71L3.42 13.69Q2.12 13.56 2.12 12.26L2.12 11.74Q2.12 10.44 3.42 10.31L3.63 10.29Q4.72 10.19 5.14 9.18L5.15 9.15Q5.57 8.13 4.87 7.28L4.74 7.13Q3.91 6.12 4.83 5.2L5.2 4.83Q6.12 3.91 7.13 4.74L7.28 4.87Q8.13 5.57 9.15 5.15ZM8.7 12A3.3 3.3 0 1 0 15.3 12A3.3 3.3 0 1 0 8.7 12Z",
@@ -407,12 +407,12 @@
   function placeCallouts(cands, geom, boxes) {
     const key = [W, H, T, topEdge(), bottomEdge(), ...cands.map(c => c.id + c.text).sort()].join();
     if (key === calloutKey) return calloutSpots;
-    const reach = lanes.size ? 100 : 240;
+    const reach = lanes.size && !step ? 100 : 240;
     const options = cands.map(c => {
-      const w = labelWidth(c.text, true) + 14, trace = geom.get(c.id).trace, out = [];
+      const w = labelWidth(c.text, true) + 14, trace = geom.get(c.id).trace.filter(m => m.x >= 10 && m.x <= W - 10), out = [];
       for (const f of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
         const m = trace[Math.floor(trace.length * f)];
-        if (!m || m.x < 10 || m.x > W - 10) continue;
+        if (!m) continue;
         for (const o of [0, ...d3.range(22, reach, 14).flatMap(v => [-v, v])]) for (const s of [0, -0.4, 0.4, -0.2, 0.2]) {
           const y = m.y + o, x0 = Math.max(6, Math.min(W - 6 - w, m.x - w / 2 + s * w)), box = [x0 - 1, y - 12, x0 + w + 1, y + 12];
           if (m.x < x0 + 10 || m.x > x0 + w - 10 || box[1] < topEdge() || box[3] > bottomEdge()) continue;
@@ -423,7 +423,7 @@
             if (q.x > box[0] && q.x < box[2] && q.y > box[1] && q.y < box[3]) cost += 14;
             else if (id !== c.id && Math.abs(q.x - m.x) < 4 && q.y > lo && q.y < hi) cost += 25;
           }
-          out.push({ cost, box, lead: [m.x - 3, lo, m.x + 3, hi], c: Object.assign({}, c, { x: m.x, y, lead: -o, shift: x0 + w / 2 - m.x }) });
+          out.push({ cost, box, lead: [m.x - 3, lo, m.x + 3, hi], c: Object.assign({}, c, { box, x: m.x, y, lead: -o, shift: x0 + w / 2 - m.x }) });
         }
       }
       return out.sort((a, b) => a.cost - b.cost);
@@ -479,10 +479,15 @@
     }
     const placed = [];
     const boxes = [];
+    const minor = [];
     labels.style("display", null).each(function (l) {
       if (getComputedStyle(this).display === "none") return;
-      const [x, y] = P({ lon: l[1], lat: l[2] }), w = labelWidth(l[0]) + (narrow() ? 8 : 0), box = [x - w / 2, y - 11, x + w / 2, y + 4];
-      if (narrow() && boxes.some(b => overlaps(box, b))) this.style.display = "none"; else boxes.push(box);
+      const [px, y] = P({ lon: l[1], lat: l[2] }), w = labelWidth(l[0]) + (narrow() ? 8 : 0);
+      const x = px < 0 || px > W ? px : Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, px)), box = [x - w / 2, y - 11, x + w / 2, y + 4];
+      this.setAttribute("x", x - px);
+      if (narrow() && boxes.concat(minor.map(m => m.box)).some(b => overlaps(box, b))) this.style.display = "none";
+      else if (narrow() && this.classList.contains("secondary")) minor.push({ el: this, box });
+      else boxes.push(box);
     });
     const panelLeft = panel.classList.contains("open") && !narrow() ? panel.getBoundingClientRect().left - mapEl.getBoundingClientRect().left : W;
     cands.sort((a, b) => !!b.fixed - !!a.fixed);
@@ -505,6 +510,7 @@
       }
     }
     if (callouts.length) placed.push(...placeCallouts(callouts.slice(0, 12), geom, boxes));
+    for (const { el, box } of minor) if (placed.some(p => p.box && overlaps(p.box, box))) el.style.display = "none";
     gLineLabels.selectAll("g").data(placed, d => d.id).join(enter => {
       const g = enter.append("g").on("click", (e, d) => { const l = lineById.get(d.id); if (l) l.isGroup ? openGroup(l) : openItem(l); });
       g.append("line");
